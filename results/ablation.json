@@ -1,0 +1,52 @@
+{
+  "config": {
+    "seeds": [
+      7,
+      11,
+      23,
+      42,
+      101
+    ],
+    "n": 3000,
+    "metric": "macro_f1"
+  },
+  "ablation": {
+    "w/o Calibration": {
+      "macro_f1": {
+        "mean": 0.6865839363299674,
+        "std": 0.03387219779302336
+      }
+    },
+    "w/o Risk": {
+      "macro_f1": {
+        "mean": 0.5954577842753681,
+        "std": 0.019356815960502653
+      }
+    },
+    "w/o Weight": {
+      "macro_f1": {
+        "mean": 0.6680439970344241,
+        "std": 0.02630533946209523
+      }
+    },
+    "w/o Feedback": {
+      "macro_f1": {
+        "mean": 0.6511771505947912,
+        "std": 0.011911065051676202
+      }
+    },
+    "Full Model": {
+      "macro_f1": {
+        "mean": 0.6939660675395954,
+        "std": 0.0218435928310588
+      }
+    }
+  },
+  "ablation_order": [
+    "w/o Calibration",
+    "w/o Risk",
+    "w/o Weight",
+    "w/o Feedback",
+    "Full Model"
+  ]
+}

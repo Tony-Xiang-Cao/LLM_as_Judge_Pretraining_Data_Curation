@@ -1,0 +1,240 @@
+{
+  "config": {
+    "seeds": [
+      7,
+      11,
+      23,
+      42,
+      101
+    ],
+    "n": 3000,
+    "feedback_rounds": 16
+  },
+  "methods": {
+    "Rule-based": {
+      "data_retention_rate": {
+        "mean": 0.592,
+        "std": 0.01107549848389074
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.6909414725118185,
+        "std": 0.024081960843058553
+      },
+      "high_value_retention_rate": {
+        "mean": 0.8807141530902389,
+        "std": 0.016786322004873462
+      },
+      "human_agreement": {
+        "mean": 0.6513333333333333,
+        "std": 0.018451136670797424
+      },
+      "macro_f1": {
+        "mean": 0.46689331672384154,
+        "std": 0.011839282617466076
+      },
+      "f1": {
+        "mean": 0.6553921912157251,
+        "std": 0.017375945456366886
+      }
+    },
+    "Embedding-based": {
+      "data_retention_rate": {
+        "mean": 0.46,
+        "std": 0.019090428084368467
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.6261816390367281,
+        "std": 0.04991477867757751
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9565717898880903,
+        "std": 0.022802985632181128
+      },
+      "human_agreement": {
+        "mean": 0.644,
+        "std": 0.014666666666666677
+      },
+      "macro_f1": {
+        "mean": 0.5677420229066596,
+        "std": 0.010734889789028656
+      },
+      "f1": {
+        "mean": 0.6486454699682938,
+        "std": 0.0396629668323778
+      }
+    },
+    "Classifier-based": {
+      "data_retention_rate": {
+        "mean": 0.5293333333333333,
+        "std": 0.01993322185030141
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.888688315723323,
+        "std": 0.020733102476482725
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9980582524271845,
+        "std": 0.0038834951456310665
+      },
+      "human_agreement": {
+        "mean": 0.7846666666666666,
+        "std": 0.006182412330330485
+      },
+      "macro_f1": {
+        "mean": 0.6076117494498764,
+        "std": 0.02542529156229564
+      },
+      "f1": {
+        "mean": 0.8023241026368353,
+        "std": 0.00647117349012064
+      }
+    },
+    "Classifier-based (full features)": {
+      "data_retention_rate": {
+        "mean": 0.5173333333333333,
+        "std": 0.01569146972791975
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.9211873653730807,
+        "std": 0.021823381167111862
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9926838828422886,
+        "std": 0.003671113287742182
+      },
+      "human_agreement": {
+        "mean": 0.8253333333333334,
+        "std": 0.00858939915115009
+      },
+      "macro_f1": {
+        "mean": 0.6930445381199323,
+        "std": 0.013805433269729172
+      },
+      "f1": {
+        "mean": 0.8510937624347554,
+        "std": 0.009191168266239596
+      }
+    },
+    "Distilled-judge": {
+      "data_retention_rate": {
+        "mean": 0.6493333333333333,
+        "std": 0.022050447211388303
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.5833904973575778,
+        "std": 0.03635268744950738
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9926838828422886,
+        "std": 0.003671113287742182
+      },
+      "human_agreement": {
+        "mean": 0.724,
+        "std": 0.0159721980676146
+      },
+      "macro_f1": {
+        "mean": 0.6116252629317405,
+        "std": 0.02458926038456908
+      },
+      "f1": {
+        "mean": 0.7189953293221937,
+        "std": 0.029333937933003665
+      }
+    },
+    "LLM-as-Judge w/o Feedback": {
+      "data_retention_rate": {
+        "mean": 0.608,
+        "std": 0.0114697670227235
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.5188312066957333,
+        "std": 0.05156630281901789
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9872594632073426,
+        "std": 0.004193205247242028
+      },
+      "human_agreement": {
+        "mean": 0.7313333333333334,
+        "std": 0.014996295838935986
+      },
+      "macro_f1": {
+        "mean": 0.6511771505947912,
+        "std": 0.011911065051676202
+      },
+      "f1": {
+        "mean": 0.6807280157907848,
+        "std": 0.04556892572873595
+      }
+    },
+    "Proposed (Judge+Feedback)": {
+      "data_retention_rate": {
+        "mean": 0.514,
+        "std": 0.04090096440047458
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.7905472182946733,
+        "std": 0.047395824818693845
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9452031652593738,
+        "std": 0.0315474622539702
+      },
+      "human_agreement": {
+        "mean": 0.7846666666666666,
+        "std": 0.011274356350191856
+      },
+      "macro_f1": {
+        "mean": 0.6939660675395954,
+        "std": 0.0218435928310588
+      },
+      "f1": {
+        "mean": 0.8202715043732438,
+        "std": 0.018072990362222083
+      }
+    },
+    "Proposed (full-vocabulary judge)": {
+      "data_retention_rate": {
+        "mean": 0.4646666666666667,
+        "std": 0.01869046102516826
+      },
+      "low_quality_filtering_rate": {
+        "mean": 0.9253151288402618,
+        "std": 0.0305673308648151
+      },
+      "high_value_retention_rate": {
+        "mean": 0.9325497407101904,
+        "std": 0.026704024127179548
+      },
+      "human_agreement": {
+        "mean": 0.8553333333333334,
+        "std": 0.013597385369580748
+      },
+      "macro_f1": {
+        "mean": 0.7855499196415164,
+        "std": 0.024270498658688563
+      },
+      "f1": {
+        "mean": 0.9047898541780424,
+        "std": 0.012321496181576673
+      }
+    }
+  },
+  "method_order": [
+    "Rule-based",
+    "Embedding-based",
+    "Classifier-based",
+    "Classifier-based (full features)",
+    "Distilled-judge",
+    "LLM-as-Judge w/o Feedback",
+    "Proposed (Judge+Feedback)",
+    "Proposed (full-vocabulary judge)"
+  ],
+  "feedback_strategy_per_seed": [
+    "iterative",
+    "base_rate",
+    "iterative",
+    "base_rate",
+    "base_rate"
+  ]
+}

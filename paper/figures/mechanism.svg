@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" font-family="system-ui,Segoe UI,Arial"><defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L7,3 L0,6 Z" fill="#6b7280"/></marker></defs>
+<rect width="760" height="300" fill="white"/>
+<text x="380.0" y="26" text-anchor="middle" font-size="16" font-weight="600">LLM-as-Judge knowledge discrimination</text>
+<rect x="40" y="60" width="180" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/><text x="130" y="85" text-anchor="middle" font-size="12" fill="#111827">Input text sample</text>
+<rect x="290" y="60" width="180" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/><text x="380" y="78" text-anchor="middle" font-size="12" fill="#111827">Rubric prompt</text><text x="380" y="92" text-anchor="middle" font-size="12" fill="#111827">(0–5 anchors)</text>
+<rect x="540" y="60" width="180" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/><text x="630" y="78" text-anchor="middle" font-size="12" fill="#111827">JSON schema</text><text x="630" y="92" text-anchor="middle" font-size="12" fill="#111827">(structured output)</text>
+<rect x="290" y="150" width="180" height="52" rx="8" fill="#ecfeff" stroke="#2563eb" stroke-width="1.5"/><text x="380" y="169" text-anchor="middle" font-size="12" fill="#111827">LLM-as-Judge</text><text x="380" y="183" text-anchor="middle" font-size="12" fill="#111827">(T rounds)</text>
+<line x1="130" y1="110" x2="380" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="380" y1="110" x2="380" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="630" y1="110" x2="380" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="230" y="232" width="300" height="50" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/><text x="380" y="250" text-anchor="middle" font-size="12" fill="#111827">{ knowledge_density, domain_relevance, factuality,</text><text x="380" y="264" text-anchor="middle" font-size="12" fill="#111827">  semantic_completeness, risk }  +  consistency</text>
+<line x1="380" y1="202" x2="380" y2="232" stroke="#6b7280" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>

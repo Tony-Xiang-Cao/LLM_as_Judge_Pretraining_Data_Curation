@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" font-family="system-ui,Segoe UI,Arial">
+<rect width="960" height="420" fill="white"/>
+<text x="480.0" y="28" text-anchor="middle" font-size="17" font-weight="600">Curation quality by method</text>
+<line x1="64" y1="348.0" x2="936" y2="348.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56" y="352.0" text-anchor="end" font-size="11" fill="#6b7280">0.0</text>
+<line x1="64" y1="289.6" x2="936" y2="289.6" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56" y="293.6" text-anchor="end" font-size="11" fill="#6b7280">0.2</text>
+<line x1="64" y1="231.2" x2="936" y2="231.2" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56" y="235.2" text-anchor="end" font-size="11" fill="#6b7280">0.4</text>
+<line x1="64" y1="172.8" x2="936" y2="172.8" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56" y="176.8" text-anchor="end" font-size="11" fill="#6b7280">0.6</text>
+<line x1="64" y1="114.4" x2="936" y2="114.4" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56" y="118.4" text-anchor="end" font-size="11" fill="#6b7280">0.8</text>
+<line x1="64" y1="56.0" x2="936" y2="56.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56" y="60.0" text-anchor="end" font-size="11" fill="#6b7280">1.0</text>
+<text x="16" y="202.0" text-anchor="middle" font-size="12" fill="#374151" transform="rotate(-90 16 202.0)">score</text>
+<rect x="74.9" y="211.7" width="40.1" height="136.3" fill="#2563eb" rx="2"/>
+<text x="95.0" y="207.7" text-anchor="middle" font-size="10" fill="#374151">0.467</text>
+<rect x="118.5" y="157.8" width="40.1" height="190.2" fill="#f59e0b" rx="2"/>
+<text x="138.6" y="153.8" text-anchor="middle" font-size="10" fill="#374151">0.651</text>
+<text x="118.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Rule</text>
+<rect x="183.9" y="182.2" width="40.1" height="165.8" fill="#2563eb" rx="2"/>
+<text x="204.0" y="178.2" text-anchor="middle" font-size="10" fill="#374151">0.568</text>
+<rect x="227.5" y="160.0" width="40.1" height="188.0" fill="#f59e0b" rx="2"/>
+<text x="247.6" y="156.0" text-anchor="middle" font-size="10" fill="#374151">0.644</text>
+<text x="227.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Embed.</text>
+<rect x="292.9" y="170.6" width="40.1" height="177.4" fill="#2563eb" rx="2"/>
+<text x="313.0" y="166.6" text-anchor="middle" font-size="10" fill="#374151">0.608</text>
+<rect x="336.5" y="118.9" width="40.1" height="229.1" fill="#f59e0b" rx="2"/>
+<text x="356.6" y="114.9" text-anchor="middle" font-size="10" fill="#374151">0.785</text>
+<text x="336.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Classif.</text>
+<rect x="401.9" y="145.6" width="40.1" height="202.4" fill="#2563eb" rx="2"/>
+<text x="422.0" y="141.6" text-anchor="middle" font-size="10" fill="#374151">0.693</text>
+<rect x="445.5" y="107.0" width="40.1" height="241.0" fill="#f59e0b" rx="2"/>
+<text x="465.6" y="103.0" text-anchor="middle" font-size="10" fill="#374151">0.825</text>
+<text x="445.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Classif. (full)</text>
+<rect x="510.9" y="169.4" width="40.1" height="178.6" fill="#2563eb" rx="2"/>
+<text x="531.0" y="165.4" text-anchor="middle" font-size="10" fill="#374151">0.612</text>
+<rect x="554.5" y="136.6" width="40.1" height="211.4" fill="#f59e0b" rx="2"/>
+<text x="574.6" y="132.6" text-anchor="middle" font-size="10" fill="#374151">0.724</text>
+<text x="554.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Distilled</text>
+<rect x="619.9" y="157.9" width="40.1" height="190.1" fill="#2563eb" rx="2"/>
+<text x="640.0" y="153.9" text-anchor="middle" font-size="10" fill="#374151">0.651</text>
+<rect x="663.5" y="134.5" width="40.1" height="213.5" fill="#f59e0b" rx="2"/>
+<text x="683.6" y="130.5" text-anchor="middle" font-size="10" fill="#374151">0.731</text>
+<text x="663.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Judge (no FB)</text>
+<rect x="728.9" y="145.4" width="40.1" height="202.6" fill="#2563eb" rx="2"/>
+<text x="749.0" y="141.4" text-anchor="middle" font-size="10" fill="#374151">0.694</text>
+<rect x="772.5" y="118.9" width="40.1" height="229.1" fill="#f59e0b" rx="2"/>
+<text x="792.6" y="114.9" text-anchor="middle" font-size="10" fill="#374151">0.785</text>
+<text x="772.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Proposed</text>
+<rect x="837.9" y="118.6" width="40.1" height="229.4" fill="#2563eb" rx="2"/>
+<text x="858.0" y="114.6" text-anchor="middle" font-size="10" fill="#374151">0.786</text>
+<rect x="881.5" y="98.2" width="40.1" height="249.8" fill="#f59e0b" rx="2"/>
+<text x="901.6" y="94.2" text-anchor="middle" font-size="10" fill="#374151">0.855</text>
+<text x="881.5" y="366.0" text-anchor="middle" font-size="11" fill="#111827">Upper bound</text>
+<line x1="64" y1="348" x2="936" y2="348" stroke="#9ca3af" stroke-width="1.5"/>
+<rect x="64" y="388" width="12" height="12" fill="#2563eb" rx="2"/>
+<text x="81" y="398" font-size="12" fill="#374151">Macro-F1</text>
+<rect x="158" y="388" width="12" height="12" fill="#f59e0b" rx="2"/>
+<text x="175" y="398" font-size="12" fill="#374151">Human Agreement</text>
+</svg>

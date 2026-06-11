@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "judgecurate"
+version = "0.2.0"
+description = "LLM-as-Judge for knowledge-systematized pretraining data curation"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Xiang \"Tony\" Cao", email = "caoxiang828@gmail.com" }]
+keywords = [
+  "llm-as-judge", "data-curation", "pretraining", "data-governance",
+  "data-quality", "data-centric-ai",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# The core engine is intentionally dependency-free (pure standard library).
+dependencies = []
+
+[project.optional-dependencies]
+judge = ["anthropic>=0.40"]            # real LLM-as-Judge backend
+hf = ["datasets>=2.0", "huggingface_hub>=0.20"]  # publish the dataset
+viz = ["matplotlib>=3.5"]              # optional alternative figure backend
+docx = ["python-docx>=1.0", "Pillow>=9.0"]  # render the paper to .docx
+dev = ["pytest>=7.0", "ruff>=0.1"]
+
+[project.urls]
+Homepage = "https://github.com/Tony-Xiang-Cao/LLM_as_Judge_Pretraining_Data_Curation"
+Repository = "https://github.com/Tony-Xiang-Cao/LLM_as_Judge_Pretraining_Data_Curation"
+
+[project.scripts]
+judgecurate = "judgecurate.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

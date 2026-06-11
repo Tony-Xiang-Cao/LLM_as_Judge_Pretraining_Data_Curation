@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "judgecurate: LLM-as-Judge for Pretraining Data Curation"
+abstract: >-
+  A dependency-free reference implementation of knowledge-systematized data
+  governance: an LLM-as-Judge scores text on five knowledge attributes, which are
+  consistency-calibrated and fused with a risk penalty into a governance score
+  that drives a keep/review/filter decision with a feedback loop. Ships a
+  reproducible CPU-only benchmark and an upload-ready dataset.
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/Tony-Xiang-Cao/LLM_as_Judge_Pretraining_Data_Curation"
+keywords:
+  - llm-as-judge
+  - pretraining-data
+  - data-curation
+  - data-governance
+  - data-centric-ai
+version: 0.2.0
+date-released: "2026-06-10"
+authors:
+  - family-names: Cao
+    given-names: 'Xiang "Tony"'
+    email: caoxiang828@gmail.com
