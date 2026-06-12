@@ -16,8 +16,8 @@ keywords:
   - data-curation
   - data-governance
   - data-centric-ai
-version: 0.2.0
-date-released: "2026-06-10"
+version: 0.3.0
+date-released: "2026-06-12"
 authors:
   - family-names: Cao
     given-names: 'Xiang "Tony"'

@@ -34,12 +34,21 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", required=True)
     ap.add_argument("--out", dest="out", required=True)
-    ap.add_argument("--judge", default="heuristic", choices=["heuristic", "anthropic"])
+    ap.add_argument("--judge", default="heuristic",
+                    choices=["heuristic", "anthropic", "openai", "vllm", "ollama"])
+    ap.add_argument("--model", default=None, help="model id for API judges")
+    ap.add_argument("--base-url", default=None,
+                    help="OpenAI-compatible endpoint (e.g. a local vLLM/Ollama server)")
     ap.add_argument("--cache", default=None, help="optional JSONL judge cache path")
     ap.add_argument("--keep-only", action="store_true", help="only write retained samples")
     args = ap.parse_args()
 
-    judge = get_judge(args.judge)
+    judge_kwargs = {}
+    if args.model:
+        judge_kwargs["model"] = args.model
+    if args.base_url:
+        judge_kwargs["base_url"] = args.base_url
+    judge = get_judge(args.judge, **judge_kwargs)
     if args.cache:
         judge = CachedJudge(judge, args.cache)
     pipe = CurationPipeline(judge=judge)

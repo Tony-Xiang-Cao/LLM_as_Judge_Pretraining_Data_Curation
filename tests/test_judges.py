@@ -61,3 +61,70 @@ def test_cached_judge_roundtrip():
         ro = CachedJudge(HeuristicJudge(noise=0.0), path, read_only=True)
         second = ro.score_once("The vaccine was developed in 2020.", 0)
         assert first.scores.to_vector() == second.scores.to_vector()
+
+
+# --- OpenAI-compatible backend (fake client, no SDK required) -------------- #
+
+class _FakeMessage:
+    def __init__(self, content):
+        self.content = content
+
+
+class _FakeChoice:
+    def __init__(self, content):
+        self.message = _FakeMessage(content)
+
+
+class _FakeResponse:
+    def __init__(self, content):
+        self.choices = [_FakeChoice(content)]
+
+
+class _FakeCompletions:
+    def __init__(self, content):
+        self.content = content
+        self.calls = []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        return _FakeResponse(self.content)
+
+
+class _FakeOpenAIClient:
+    def __init__(self, content):
+        self.chat = type("Chat", (), {})()
+        self.chat.completions = _FakeCompletions(content)
+
+
+def test_openai_compatible_judge_parses_structured_output():
+    from judgecurate.judges.openai_compat import OpenAICompatibleJudge
+
+    payload = ('{"knowledge_density": 4, "domain_relevance": 3, "factuality": 5, '
+               '"semantic_completeness": 4, "risk": 0, "rationale": "dense, safe"}')
+    client = _FakeOpenAIClient(payload)
+    j = OpenAICompatibleJudge(model="any-model", client=client)
+    out = j.score_once("The enzyme was characterised in 1991.")
+    assert out.scores.knowledge_density == 4
+    assert out.scores.risk == 0
+    assert out.rationale == "dense, safe"
+    call = client.chat.completions.calls[0]
+    assert call["response_format"]["type"] == "json_schema"
+
+
+def test_openai_compatible_judge_strips_code_fences():
+    from judgecurate.judges.openai_compat import OpenAICompatibleJudge
+
+    payload = ('```json\n{"knowledge_density": 2, "domain_relevance": 2, "factuality": 2, '
+               '"semantic_completeness": 2, "risk": 1, "rationale": "ok"}\n```')
+    j = OpenAICompatibleJudge(client=_FakeOpenAIClient(payload), response_format="none")
+    out = j.score_once("some text")
+    assert out.scores.risk == 1
+
+
+def test_get_judge_openai_aliases():
+    from judgecurate.judges.openai_compat import OpenAICompatibleJudge
+
+    fake = _FakeOpenAIClient("{}")
+    for alias in ("openai", "gpt", "vllm", "ollama"):
+        j = get_judge(alias, client=fake)
+        assert isinstance(j, OpenAICompatibleJudge)

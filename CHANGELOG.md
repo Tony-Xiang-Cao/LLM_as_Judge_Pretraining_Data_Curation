@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 — arXiv paper + provider-agnostic judges
+
+- **arXiv-ready LaTeX paper** (`paper/paper.tex` + `paper/references.bib`):
+  proper author block, natbib references, booktabs tables, a full-pipeline
+  overview figure (TikZ), and two new data figures — the decision space on the
+  test split and the feedback-loop convergence trace (pgfplots, data exported
+  by `scripts/make_paper_figdata.py`). Compiles standalone (e.g. with
+  Tectonic); `paper/paper.pdf` is the built artifact.
+- **`OpenAICompatibleJudge`** (`pip install judgecurate[openai]`) — one backend
+  for any OpenAI-compatible endpoint: OpenAI itself (`gpt-4o-mini`) or
+  open-weight judges (Llama 3.1, Qwen2.5) served by vLLM / Ollama /
+  llama.cpp / Together. `get_judge` gains `openai` / `gpt` / `vllm` /
+  `ollama` / `local` aliases, and `scripts/run_curation.py` gains `--model`
+  and `--base-url`.
+- Paper text: shorter abstract, consolidated limitations, and judge-backend
+  framing generalized from Claude-only to any LLM API.
+
 ## 0.2.0 — SOTA review release
 
 Driven by a two-track review: a correctness/validity audit of the code, paper,

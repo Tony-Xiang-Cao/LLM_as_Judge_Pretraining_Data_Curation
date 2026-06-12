@@ -7,34 +7,23 @@ Independent Researcher · caoxiang828@gmail.com
 
 ## Abstract
 
-The quality of a pretraining corpus shapes almost everything downstream — a
-model's knowledge, its calibration, and the kinds of mistakes it makes — yet much
-of the web is duplicated, semantically broken, or quietly unsafe. A now-common
-response is to put a capable language model in the loop and let it *judge* each
-document. This paper presents `judgecurate`, a small and fully reproducible
-implementation of that idea built as a governance loop rather than a single
-score. A judge rates every sample on five knowledge attributes — knowledge
-density, domain relevance, factual consistency, semantic completeness, and risk —
-and emits structured output; the scores are consistency-calibrated, fused with a
-risk penalty behind a hard safety gate, and turned into a keep / review / filter
-decision whose thresholds are then calibrated against a small set of
-human-labelled validation data. Around that core the library adds the operators a
-modern pipeline actually needs: MinHash and semantic near-deduplication,
-quality–diversity selection, n-gram benchmark decontamination, a panel-of-judges
-backend, and confidence-gated abstention.
-
-Every construct is an ordinary tested function, and the whole thing runs on a CPU
-in seconds with no API key. We evaluate on a controlled, deterministic benchmark
-of 3000 documents. The full pipeline reaches 0.694 macro-F1 and 0.785 agreement
-with gold labels on a three-way decision; a from-scratch supervised classifier
-reaches 0.608–0.693 depending on the features it is allowed to see, a rule filter
-reaches 0.467, and a judge given the benchmark's held-out paraphrase vocabulary —
-our stand-in for a real LLM that understands the signals rather than matching a
-fixed lexicon — reaches 0.786. An ablation shows the risk gate and the feedback
-loop carry most of the gain. These are mechanism-characterization numbers on a
-constructed corpus, not real-corpus filtering results; an `AnthropicJudge`
-backend runs the identical pipeline against a real model. Code, benchmark, and an
-upload-ready Hugging Face dataset are released under Apache-2.0.
+The quality of pretraining data bounds the quality of the resulting model, and
+asking a capable LLM to *judge* each document has become a standard curation
+tool. Published systems, however, usually release the resulting artifact — a
+classifier or a dataset — rather than a runnable implementation of the judging
+mechanism itself. We present `judgecurate`, a compact, fully reproducible
+LLM-as-Judge governance loop: a judge scores each document on five
+rubric-anchored attributes; the scores are consistency-calibrated and fused
+behind a hard safety gate; and the resulting keep/review/filter thresholds are
+calibrated on a small human-labelled validation split. The library also provides
+near-deduplication, quality–diversity selection, benchmark decontamination,
+judge panels, and confidence-gated abstention, and runs CPU-only in seconds. On
+a controlled 3000-document benchmark the full pipeline reaches 0.694 macro-F1,
+ahead of rule, embedding, and supervised classifier baselines, with ablations
+attributing most of the gain to the risk gate and the feedback loop. Any LLM
+API — closed-source (e.g., Claude, GPT) or open-weight (e.g., Llama, Qwen) —
+drops into the same judge interface. Code, benchmark, and an upload-ready
+Hugging Face dataset are released under Apache-2.0.
 
 **Keywords:** LLM-as-Judge; pretraining data governance; data-centric AI; data
 quality; reproducibility.
@@ -356,18 +345,26 @@ A realistic flow is dedup → decontaminate → judge → diversity-select, whic
 ## 6. Reference implementation
 
 The engine is **pure standard library** — no NumPy, no SciPy — so it runs in any
-Python ≥ 3.9 with nothing to install. Two backends share the `Judge` interface:
+Python ≥ 3.9 with nothing to install. All backends share the small `Judge`
+interface, so *any* LLM exposed through an API can act as the judge:
 
 - [`HeuristicJudge`](../src/judgecurate/judges/heuristic.py) — deterministic and
   offline, scoring attributes from transparent text features (entity and number
   counts, domain-lexicon overlap, fact-anchor vs. contradiction markers,
   truncation, a risk blocklist). Reproducible per-round pseudo-noise stands in for
   LLM sampling variance, so the calibration code gets exercised.
-- [`AnthropicJudge`](../src/judgecurate/judges/anthropic_judge.py) — a real judge
-  on the Claude Messages API with structured output, prompt caching of the rubric,
-  and a default model of `claude-haiku-4-5` (a cheap, high-volume classification
-  task). A [`CachedJudge`](../src/judgecurate/judges/cached.py) memoizes calls so
-  API runs are resumable and the test suite stays offline.
+- [`AnthropicJudge`](../src/judgecurate/judges/anthropic_judge.py) — Claude via
+  the Anthropic Messages API with structured output and prompt caching of the
+  rubric (default `claude-haiku-4-5`: judging is a cheap, high-volume
+  classification task).
+- [`OpenAICompatibleJudge`](../src/judgecurate/judges/openai_compat.py) — any
+  model behind the OpenAI Chat Completions protocol, which has become the lingua
+  franca of LLM serving. One backend covers closed models such as GPT
+  (`gpt-4o-mini`) *and* open-weight judges such as Llama-3.1-70B-Instruct or
+  Qwen2.5-72B-Instruct served locally by vLLM or Ollama — point `base_url` at the
+  server and choose a model id.
+- [`CachedJudge`](../src/judgecurate/judges/cached.py) — memoizes calls so API
+  runs are resumable and the test suite stays offline.
 
 Swapping backends — including dropping in a `PanelJudge` of several models — is one
 argument to `CurationPipeline`. The calibration, fusion, decision, and feedback
@@ -504,7 +501,8 @@ python scripts/generate_dataset.py
 python scripts/run_experiments.py     # Table 1
 python scripts/run_ablation.py        # Table 2 / Figure 4
 python scripts/make_figures.py
-pytest                                # 60 tests, ~8s
+python scripts/make_paper_figdata.py  # data for the LaTeX paper's extra figures
+pytest                                # 63 tests, ~8s
 ```
 
 Everything is deterministic; the committed `results/*.json` are checked by the test
@@ -515,42 +513,46 @@ suite, which fails if the numbers drift.
 ## 8. Using a real LLM judge
 
 The offline judge is for development and reproducibility. For real curation, swap
-the backend:
+the backend — any provider works through the same interface:
 
 ```python
 from judgecurate import CurationPipeline
 from judgecurate.judges import get_judge
 
-pipe = CurationPipeline(judge=get_judge("anthropic"))  # ANTHROPIC_API_KEY
+# closed-source APIs
+judge = get_judge("anthropic")                     # Claude (claude-haiku-4-5)
+judge = get_judge("openai")                        # GPT (gpt-4o-mini)
+# open-weight models behind any OpenAI-compatible server
+judge = get_judge("ollama", model="llama3.1:70b")  # Llama 3.1 via Ollama
+judge = get_judge("vllm", model="Qwen/Qwen2.5-72B-Instruct",
+                  base_url="http://localhost:8000/v1")  # Qwen2.5 via vLLM
+
+pipe = CurationPipeline(judge=judge)
 decision = pipe.curate_text(document_text)
 ```
 
-or run [`scripts/run_curation.py --judge anthropic`](../scripts/run_curation.py)
-over a JSONL corpus. Any model works by implementing the small `Judge` interface —
-wrapping Prometheus 2, a local model, or a `PanelJudge` of several. For large
-corpora, judge once with a `CachedJudge`, then fit feedback and re-decide cheaply,
-since only the decision rule re-runs.
+or run [`scripts/run_curation.py --judge anthropic|openai|vllm|ollama`](../scripts/run_curation.py)
+over a JSONL corpus. Any other model works by implementing the small `Judge`
+interface — wrapping Prometheus 2, a local model, or a `PanelJudge` of several.
+For large corpora, judge once with a `CachedJudge`, then fit feedback and
+re-decide cheaply, since only the decision rule re-runs.
 
 ---
 
-## 9. Limitations
+## 9. Limitations and scope
 
-- **Constructed benchmark.** The reported numbers characterize the pipeline's
-  behavior, not real-corpus filtering performance. The benchmark is generated by a
-  transparent, deterministic process (Section 7.1); its purpose is to verify that
-  the engine is correct and to reproduce the field's qualitative ordering on a CPU,
-  not to estimate how the pipeline would score a web crawl.
-- **Heuristic offline judge.** The `HeuristicJudge` is a reproducible stand-in, not
-  an LLM. The held-out vocabularies keep it from reading the generator's markers
-  back verbatim, but it remains a floor; the `full-vocabulary` row is the more
-  honest upper bound, and `AnthropicJudge` is the path to real judgments.
-- **No model training.** We do not pretrain or measure downstream accuracy — that
-  needs GPUs. The pipeline outputs a curated, retention-weighted corpus ready for
-  such a study, which is the natural next step.
-- **Judge bias.** Real judges inherit the biases of Section 2. Calibration and the
-  panel mitigate variance but not systematic bias; the review category, the
-  confidence gate, and the feedback loop are where human oversight enters, and they
-  are deliberately first-class.
+The experiments characterize the curation *mechanism* under controlled
+conditions rather than estimate web-scale filtering quality: the benchmark is
+generated by a transparent, deterministic process (Section 7.1), and the offline
+judge is a reproducible stand-in whose held-out-vocabulary design makes its
+scores a conservative floor, with the full-vocabulary row bracketing performance
+from above. We also stop short of pretraining on the curated output — the
+natural next study, but one that needs GPU budgets outside this paper's scope;
+the pipeline already emits the retention-weighted corpus such a study would
+consume. Finally, real LLM judges inherit the biases catalogued in Section 2;
+calibration and panels reduce variance rather than systematic bias, which is why
+the review category, the confidence gate, and human-in-the-loop feedback are
+first-class citizens of the design.
 
 ---
 
@@ -563,9 +565,10 @@ five-attribute discrimination, consistency calibration, risk-penalized fusion, a
 three-way decision with optional abstention, and feedback calibration, alongside
 dedup, diversity, and decontamination operators — clearly outperforms rule,
 embedding, and classifier baselines on the benchmark, with the risk gate and the
-feedback loop doing most of the work. The code is laid out so a real model and a
-real corpus slot in without touching the governance logic. The obvious next step is
-to run that study at scale and measure downstream accuracy directly.
+feedback loop doing most of the work. The code is laid out so that any LLM API —
+closed or open-weight — and a real corpus slot in without touching the governance
+logic. The obvious next step is to run that study at scale and measure downstream
+accuracy directly.
 
 ---
 

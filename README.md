@@ -38,10 +38,12 @@ That's what `judgecurate` is.
 - **Five-attribute taxonomy** with anchored 0–5 rubrics: knowledge density, domain
   relevance, factual consistency, semantic completeness, and a risk *penalty*
   attribute ([`docs/taxonomy.md`](docs/taxonomy.md)).
-- **Pluggable judges, one interface.** `HeuristicJudge` (deterministic, offline, zero
-  deps) for development and tests; `AnthropicJudge` (Claude, structured JSON output)
-  for production; `PanelJudge` for a **jury of diverse judges** (PoLL) — same
-  pipeline, one-line swap.
+- **Pluggable judges, one interface — any LLM API.** `HeuristicJudge` (deterministic,
+  offline, zero deps) for development and tests; `AnthropicJudge` (Claude) and
+  `OpenAICompatibleJudge` (OpenAI, or open-weight models like Llama 3.1 / Qwen2.5
+  served via vLLM / Ollama / any OpenAI-compatible endpoint) for production, both
+  with structured JSON output; `PanelJudge` for a **jury of diverse judges** (PoLL) —
+  same pipeline, one-line swap.
 - **Faithful engine.** Consistency calibration, weighted fusion, risk penalty + hard
   safety gate, optional **confidence-gated abstention** (Trust-or-Escalate),
   retention weighting, and feedback-driven threshold calibration — each mapped to an
@@ -63,7 +65,8 @@ git clone https://github.com/Tony-Xiang-Cao/LLM_as_Judge_Pretraining_Data_Curati
 cd LLM_as_Judge_Pretraining_Data_Curation
 pip install -e .                # core engine, no third-party deps
 # optional extras:
-pip install -e ".[judge]"       # real Claude judge (anthropic SDK)
+pip install -e ".[judge]"       # Claude judge (anthropic SDK)
+pip install -e ".[openai]"      # OpenAI-compatible judge (OpenAI / vLLM / Ollama / ...)
 pip install -e ".[dev]"         # pytest + ruff
 ```
 
@@ -106,13 +109,21 @@ selected = diversity_select(clean, scores, budget=100_000, temperature=0.5)
 
 See [`examples/full_pipeline.py`](examples/full_pipeline.py) for the complete flow.
 
-**4. Use a real LLM judge** (needs `ANTHROPIC_API_KEY` and `pip install ".[judge]"`):
+**4. Use a real LLM judge** — any provider works through the same `Judge` interface:
 
 ```python
 from judgecurate import CurationPipeline
 from judgecurate.judges import get_judge
 
-pipe = CurationPipeline(judge=get_judge("anthropic"))   # claude-haiku-4-5 by default
+# closed-source APIs
+judge = get_judge("anthropic")                          # Claude (claude-haiku-4-5), ANTHROPIC_API_KEY
+judge = get_judge("openai")                             # GPT (gpt-4o-mini), OPENAI_API_KEY
+# open-weight models behind any OpenAI-compatible server
+judge = get_judge("ollama", model="llama3.1:70b")       # Llama 3.1 via Ollama
+judge = get_judge("vllm", model="Qwen/Qwen2.5-72B-Instruct",
+                  base_url="http://localhost:8000/v1")  # Qwen2.5 via vLLM
+
+pipe = CurationPipeline(judge=judge)
 decision = pipe.curate_text(document_text)
 ```
 
@@ -241,7 +252,7 @@ Hugging Face copy with a dataset card lives in [`huggingface/`](huggingface/) �
 src/judgecurate/        the engine (pure stdlib)
   taxonomy.py           five-attribute taxonomy (single source of truth)
   schema.py             dataclasses + governance config
-  judges/               HeuristicJudge, AnthropicJudge, PanelJudge, CachedJudge
+  judges/               HeuristicJudge, AnthropicJudge, OpenAICompatibleJudge, PanelJudge, CachedJudge
   calibration · fusion · decision · feedback   the governance math
   operators.py          dedup, diversity selection, decontamination
   baselines.py          rule / embedding / classifier / distilled baselines
@@ -251,7 +262,7 @@ src/judgecurate/        the engine (pure stdlib)
   experiments.py        reproducible comparison + ablation harness
 scripts/                generate dataset, run experiments/ablation, make figures, curate
 tests/                  60 tests, no network
-paper/                  paper.md + generated figures
+paper/                  paper.tex (arXiv source) + paper.md + figures
 huggingface/            upload-ready dataset + card
 docs/                   taxonomy (md + json)
 ```
@@ -264,7 +275,8 @@ docs/                   taxonomy (md + json)
   *pipeline*, not to estimate real-world filtering performance.
 - **The offline judge is a heuristic stand-in**, not an LLM. It is fully reproducible
   and shares a documented signal contract with the generator. For real curation, use
-  `AnthropicJudge` (or implement the `Judge` interface for any model).
+  `AnthropicJudge` / `OpenAICompatibleJudge` (or implement the `Judge` interface for
+  any model).
 - **Reported orderings are defensible by construction, not surprising.** The judge's
   advantage over the classifier comes from attributes a bag-of-statistics model can't
   see (factuality, completeness, risk) — a faithful model of *why* LLM judges help,

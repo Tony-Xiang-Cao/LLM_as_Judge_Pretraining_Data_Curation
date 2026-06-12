@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "judgecurate"
-version = "0.2.0"
+version = "0.3.0"
 description = "LLM-as-Judge for knowledge-systematized pretraining data curation"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -24,7 +24,8 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-judge = ["anthropic>=0.40"]            # real LLM-as-Judge backend
+judge = ["anthropic>=0.40"]            # Claude judge backend
+openai = ["openai>=1.40"]              # OpenAI-compatible judge backend (OpenAI / vLLM / Ollama / ...)
 hf = ["datasets>=2.0", "huggingface_hub>=0.20"]  # publish the dataset
 viz = ["matplotlib>=3.5"]              # optional alternative figure backend
 docx = ["python-docx>=1.0", "Pillow>=9.0"]  # render the paper to .docx
