@@ -7,7 +7,7 @@
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage[round]{natbib}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{caption}
 \usepackage{listings}
 \usepackage{tikz}
@@ -54,7 +54,7 @@
 
 \title{\textbf{LLM-as-Judge for Pretraining Data Curation:\\
 A Reference Implementation and CPU-Reproducible Benchmark}}
-\author{Xiang ``Tony'' Cao\\
+\author{Xiang Tony Cao\\
   Independent Researcher\\
   \texttt{caoxiang828@gmail.com}}
 \date{}
@@ -84,7 +84,7 @@ upload-ready dataset are released under Apache-2.0.\footnote{\url{\repourl}}
 \end{abstract}
 
 \vspace{0.5em}
-\noindent\textbf{Keywords:} LLM-as-Judge; pretraining data governance;
+\noindent Keywords: LLM-as-Judge; pretraining data governance;
 data-centric AI; data quality; reproducibility.
 
 % ============================================================================
@@ -97,10 +97,10 @@ dedup---catches obvious junk but is blind to the things that matter most:
 whether a document actually carries reusable knowledge, whether it contradicts
 itself, and whether it is unsafe. The increasingly standard alternative
 (Section~\ref{sec:related}) is to ask a strong language model to score each
-document. FineWeb-Edu distils a 70B educational-value score into a classifier
-\citep{penedo2024fineweb}; QuRating elicits pairwise quality judgments
-\citep{wettig2024qurating}; DCLM trains a fastText filter \citep{li2024dclm};
-Ask-LLM prompts an instruction model per document \citep{sachdeva2024askllm}.
+document. FineWeb-Edu distils a 70B educational-value score into a classifier,
+QuRating elicits pairwise quality judgments, DCLM trains a fastText filter, and
+Ask-LLM prompts an instruction model per document
+\citep{penedo2024fineweb,wettig2024qurating,li2024dclm,sachdeva2024askllm}.
 These work, and they have moved real corpora.
 
 What is harder to find is a single, transparent, end-to-end implementation of
@@ -131,18 +131,18 @@ this paper implements.
 \node[opbox] (corpus) {Raw corpus\\$\mathcal{D}{=}\{x_i\}$};
 \node[opbox, right=5mm of corpus] (ops) {Dedup \&\\decontam.};
 \node[box, fill=jccyanL, thick, right=6mm of ops] (judge)
-  {\textbf{LLM-as-Judge}\\$J(x_i,P)\to\mathbf{s}_i$\\\scriptsize $T$ rounds $\times$ $K$ judges};
+  {LLM-as-Judge\\$J(x_i,P)\to\mathbf{s}_i$\\\scriptsize $T$ rounds $\times$ $K$ judges};
 \node[box, right=6mm of judge] (calib) {Consistency\\calibration\\$\bar{\mathbf{s}}_i,\ c_i$};
 \node[box, right=6mm of calib] (fusion)
   {Fusion $+$ risk penalty\\$S_i = c_i\sum_j w_j\hat{a}_{ij} - \lambda\hat{r}_i$};
 \node[box, right=6mm of fusion] (dec) {Three-way\\decision};
 % ---------------- outputs ----------------
 \node[outbox, draw=jcamber, fill=jcamberL, right=12mm of dec] (review)
-  {\textbf{Review}\\\scriptsize human queue};
+  {Review\\\scriptsize human queue};
 \node[outbox, draw=jcgreen, fill=jcgreenL, above=4mm of review] (retain)
-  {\textbf{Retain} $\to \mathcal{D}^{*}$\\\scriptsize retention weight $u_i$};
+  {Retain $\to \mathcal{D}^{*}$\\\scriptsize retention weight $u_i$};
 \node[outbox, draw=jcred, fill=jcredL, below=4mm of review] (filter)
-  {\textbf{Filter}\\\scriptsize safety gate $\hat{r}_i \ge \tau_{\text{risk}}$\\\scriptsize or $S_i \le \tau_{\text{low}}$};
+  {Filter\\\scriptsize safety gate $\hat{r}_i \ge \tau_{\text{risk}}$\\\scriptsize or $S_i \le \tau_{\text{low}}$};
 % ---------------- judge inputs (above) ----------------
 \node[chip=jcblue] (rubric) at ($(judge.north)+(-14mm,8.5mm)$) {anchored rubric prompt};
 \node[chip=jcblue, right=2.5mm of rubric] (schema) {JSON schema};
@@ -168,7 +168,7 @@ this paper implements.
 \draw[flow, draw=jcred, very thick] (dec.east) to[out=-30,in=180] (filter.west);
 % ---------------- feedback loop ----------------
 \node[box, draw=jcpurple, fill=jcpurpleL] (val) at ($(dec.south)+(-16mm,-23mm)$)
-  {\textbf{Human-labelled validation}\\$\tau_{t+1} = \tau_t + \eta\,(e_t - e^{*})$};
+  {Human-labelled validation\\$\tau_{t+1} = \tau_t + \eta\,(e_t - e^{*})$};
 \draw[flow, draw=jcpurple, semithick] ($(review.south west)+(1mm,0)$)
   to[out=-150,in=15] (val.east);
 \draw[flow, draw=jcpurple, dashed, thick] (val.north) to[out=75,in=-90] (dec.south);
@@ -177,13 +177,13 @@ this paper implements.
 % ---------------- judge backends panel ----------------
 \node[draw=jcgray!60, fill=white, rounded corners=2.5pt, inner sep=4pt, align=center]
   (backends) at ($(ops.south)+(-6mm,-23mm)$)
-  {\scriptsize \textbf{Any LLM API, one \code{Judge} interface}\\[1pt]
+  {\scriptsize Any LLM API, one \code{Judge} interface\\[1pt]
    \scriptsize closed: Claude $\cdot$ GPT \qquad open-weight: Llama 3.1 $\cdot$ Qwen2.5\\[1pt]
    \scriptsize local serving via vLLM/Ollama \qquad offline: \code{HeuristicJudge} (CPU)};
 \draw[flow, draw=jcgray!70, dashed]
   (backends.north -| judge.west) to[out=80,in=-150] ([yshift=-2mm]judge.west);
 \end{tikzpicture}}
-\caption{\textbf{The \sysname{} governance loop.} Documents are deduplicated and
+\caption{The \sysname{} governance loop. Documents are deduplicated and
 decontaminated, judged on five rubric-anchored attributes by any LLM backend
 ($T$ rounds, optionally a panel of $K$ judges), consistency-calibrated, and
 fused into a comprehensive score $S_i$ with a risk penalty. A hard safety gate
@@ -204,16 +204,16 @@ This paper is that implementation, with four design goals:
   \item an upload-ready dataset, evaluation, and taxonomy.
 \end{enumerate}
 
-The contributions are: (i) a single-source-of-truth \textbf{five-attribute
-taxonomy} with anchored rubrics that generates the prompt, the JSON schema, and
-the documentation; (ii) a \textbf{pure-standard-library governance
-engine}---calibration, fusion, risk gate, retention weighting, feedback---with
+The contributions are: (i) a single-source-of-truth five-attribute
+taxonomy with anchored rubrics that generates the prompt, the JSON schema, and
+the documentation; (ii) a pure-standard-library governance
+engine---calibration, fusion, risk gate, retention weighting, feedback---with
 interchangeable offline and API judge backends covering any closed or
 open-weight model, plus a panel-of-judges variant and confidence-gated
-abstention; (iii) \textbf{corpus-level operators} (MinHash + semantic dedup,
+abstention; (iii) corpus-level operators (MinHash + semantic dedup,
 quality--diversity selection, $n$-gram decontamination) that the per-document
-literature usually treats as separate systems; and (iv) a \textbf{deterministic
-benchmark} with five baselines that reproduces the field's qualitative ordering
+literature usually treats as separate systems; and (iv) a deterministic
+benchmark with five baselines that reproduces the field's qualitative ordering
 without GPUs, alongside framing that keeps mechanism characterization separate
 from real-world performance claims.
 
@@ -222,72 +222,82 @@ from real-world performance claims.
 \label{sec:related}
 
 \paragraph{LLM-scored data selection.}
-\emph{FineWeb-Edu} \citep{penedo2024fineweb} prompts Llama-3-70B-Instruct for a
+\emph{FineWeb-Edu} prompts Llama-3-70B-Instruct for a
 0--5 educational-value score on roughly 500k documents and distils it into a
-lightweight classifier, keeping documents that score $\ge 3$. \emph{QuRating}
-\citep{wettig2024qurating} elicits \textbf{pairwise} judgments over four
+lightweight classifier, keeping documents that score $\ge 3$
+\citep{penedo2024fineweb}. \emph{QuRating}
+elicits pairwise judgments over four
 qualities---writing style, required expertise, facts and trivia, educational
 value---and trains a scalar rater, noting that na\"ive top-$k$ selection
-collapses diversity. \emph{Ask-LLM} \citep{sachdeva2024askllm} scores each
-example's training value with an instruction-tuned model's zero-shot reasoning.
-\emph{DCLM} \citep{li2024dclm} shows that a fastText classifier trained on
-instruction-formatted text is a strong, cheap filter at the 240T-token scale.
-\emph{Nemotron-CC} \citep{su2024nemotron} ensembles several quality classifiers
-and emits graded quality buckets rather than a single keep/drop cut. Our five
+collapses diversity \citep{wettig2024qurating}. \emph{Ask-LLM} scores each
+example's training value with an instruction-tuned model's zero-shot reasoning
+\citep{sachdeva2024askllm}.
+\emph{DCLM} shows that a fastText classifier trained on
+instruction-formatted text is a strong, cheap filter at the 240T-token scale
+\citep{li2024dclm}.
+\emph{Nemotron-CC} ensembles several quality classifiers
+and emits graded quality buckets rather than a single keep/drop cut
+\citep{su2024nemotron}. Our five
 attributes are a governance-oriented superset of these single- or few-axis
 schemes: we add an explicit \emph{risk} penalty and emit a
-keep/\textbf{review}/filter decision instead of a top-$k$ threshold.
+keep/review/filter decision instead of a top-$k$ threshold.
 
 \paragraph{Juries and the reliability of LLM judges.}
-Surveys of LLM-as-a-judge \citep{gu2024survey,li2024llmsjudges} catalogue the
+Surveys of LLM-as-a-judge catalogue the
 systematic biases---position, verbosity, self-enhancement, run-to-run
-variance---that any judge-based pipeline inherits. Two responses inform this
-work. \emph{PoLL} \citep{verga2024poll} replaces one large judge with a
-\textbf{panel of smaller, diverse} judges, which is more accurate, less
-intra-model-biased, and cheaper; we implement this as \code{PanelJudge}.
-\emph{CALM} \citep{ye2024calm} and \citet{yamauchi2025anchored} study how to
+variance---that any judge-based pipeline inherits
+\citep{gu2024survey,li2024llmsjudges}. Two responses inform this
+work. \emph{PoLL} replaces one large judge with a
+panel of smaller, diverse judges, which is more accurate, less
+intra-model-biased, and cheaper; we implement this as \code{PanelJudge}
+\citep{verga2024poll}.
+\emph{CALM} and a related study of anchored-rubric pointwise judging show how to
 make pointwise judging reliable---anchored rubrics plus
 sampling-and-averaging---which is exactly what our consistency calibration
-does. \emph{Trust-or-Escalate} \citep{jung2025trust} gates on the judge's own
+does \citep{ye2024calm,yamauchi2025anchored}. \emph{Trust-or-Escalate} gates on the judge's own
 confidence and escalates uncertain cases; we implement this as a
-\code{min\_consistency} review gate (Section~\ref{sec:decision}).
-\emph{Prometheus~2} \citep{kim2024prometheus2} is an open rubric-based
-evaluator that drops straight into our \code{Judge} interface.
+\code{min\_consistency} review gate (Section~\ref{sec:decision})
+\citep{jung2025trust}.
+\emph{Prometheus~2} is an open rubric-based
+evaluator that drops straight into our \code{Judge} interface
+\citep{kim2024prometheus2}.
 
 \paragraph{Distilling judges into annotators.}
 Once a judge labels enough data, a small student can imitate it cheaply.
 FineWeb-Edu's classifier is the canonical example; \emph{JQL}
-\citep{ali2025jql} and \emph{Ultra-FineWeb} \citep{wang2025ultrafineweb}
-generalize the recipe. We reproduce it directly as a
+and \emph{Ultra-FineWeb}
+generalize the recipe \citep{ali2025jql,wang2025ultrafineweb}. We reproduce it directly as a
 \code{DistilledJudgeBaseline} trained on the judge's own decisions rather than
 gold labels.
 
 \paragraph{Deduplication and diversity.}
 Near-duplicate removal is one of the highest-value cleaning steps known
-\citep{lee2022dedup}; \emph{SemDeDup} \citep{abbas2023semdedup} prunes semantic
-near-duplicates by clustering embeddings; \emph{D4} \citep{tirumala2023d4}
-combines dedup with diversity-aware selection. We provide CPU-feasible versions
+\citep{lee2022dedup}; \emph{SemDeDup} prunes semantic
+near-duplicates by clustering embeddings \citep{abbas2023semdedup}; \emph{D4}
+combines dedup with diversity-aware selection \citep{tirumala2023d4}. We provide CPU-feasible versions
 of all three in \code{operators.py}: MinHash + LSH, a SemDeDup-style cluster
 prune, and a quality--diversity selector with a temperature knob.
 
 \paragraph{Data processing systems.}
-\emph{Data-Juicer} \citep{chen2024datajuicer} and \emph{DataTrove} (Hugging
-Face) offer composable operators for large-scale corpus processing. \sysname{}
+\emph{Data-Juicer} and \emph{DataTrove} (Hugging
+Face) offer composable operators for large-scale corpus processing
+\citep{chen2024datajuicer}. \sysname{}
 is narrower and more pedagogical: one governance loop, implemented end to end,
 that a practitioner can lift an operator out of.
 
 \paragraph{Out of scope: gradient-based selection.}
 A separate and powerful line of work selects data by its measured effect on
-training---\emph{MATES} \citep{yu2024mates}, \emph{DsDm}
-\citep{engstrom2024dsdm}, \emph{RegMix} \citep{liu2024regmix}, and \emph{DoGE}
-\citep{fan2024doge} all use gradients, influence functions, or proxy-model
-training runs. These require backprop and many training runs, so they fall
+training---\emph{MATES}, \emph{DsDm},
+\emph{RegMix}, and \emph{DoGE}
+all use gradients, influence functions, or proxy-model
+training runs \citep{yu2024mates,engstrom2024dsdm,liu2024regmix,fan2024doge}. These require backprop and many training runs, so they fall
 outside a CPU-only, no-training setting and we do not attempt them here. The
-one training-free member of that family---\emph{perplexity correlations}
-\citep{thrush2025perplexity}, which picks domains by correlating loss with
-benchmark performance---is compatible in principle and noted as future work;
-\emph{DataMan} \citep{peng2025dataman} similarly derives quality criteria from
-a model's own perplexity signal.
+one training-free member of that family---\emph{perplexity correlations},
+which picks domains by correlating loss with
+benchmark performance---is compatible in principle and noted as future work
+\citep{thrush2025perplexity};
+\emph{DataMan} similarly derives quality criteria from
+a model's own perplexity signal \citep{peng2025dataman}.
 
 % ============================================================================
 \section{Problem definition and framework}
@@ -299,7 +309,7 @@ Let $\mathcal{D} = \{x_i\}$ be the original corpus. Data governance is a mapping
 \end{equation}
 where $J$ is the LLM-as-Judge, $\Theta$ the governance parameters, and
 $\mathcal{D}^{*}$ the curated subset. For each sample we build a
-\textbf{comprehensive governance score} out of knowledge value, semantic
+comprehensive governance score out of knowledge value, semantic
 integrity, and risk, and keep, review, or filter the sample by comparing that
 score against thresholds. The full loop---corpus input $\to$ segmentation $\to$
 judge discrimination $\to$ structured output $\to$ fusion $\to$ decision $\to$
@@ -338,7 +348,7 @@ it has to satisfy. Table~\ref{tab:taxonomy} summarizes the attributes.
 \label{tab:taxonomy}
 \begin{tabular}{lll}
 \toprule
-\textbf{Attribute} & \textbf{Field} & \textbf{Captures} \\
+Attribute & Field & Captures \\
 \midrule
 Knowledge Density     & \code{knowledge\_density}     & amount of valid, reusable knowledge \\
 Domain Relevance      & \code{domain\_relevance}      & match to the target domain \\
@@ -365,7 +375,7 @@ constrain shape but not numeric range.
 
 One judge call is noisy---that is the whole point of the bias literature in
 Section~\ref{sec:related}. We run $T$ rounds and aggregate: the calibrated
-score is the per-attribute mean, and a \textbf{consistency coefficient}
+score is the per-attribute mean, and a consistency coefficient
 $c_i \in [0,1]$ summarizes how much the rounds agreed:
 \begin{equation}
 c_i = 1 - \frac{1}{m}\sum_{j=1}^{m}
@@ -377,7 +387,7 @@ $c_i = 1$ means identical scores every round. \code{calibrate()} computes it,
 and $c_i$ later multiplies the fusion score so that unstable judgments count
 for less.
 
-For a corpus-level view of reliability we also report \textbf{Krippendorff's}
+For a corpus-level view of reliability we also report Krippendorff's
 $\alpha$ with an ordinal metric \citep{krippendorff2018content}. Cohen's
 $\kappa$ handles only two raters and treats the 0--5 levels as unordered
 categories; $\alpha$ is the field-standard statistic for ordinal, multi-rater
@@ -391,7 +401,7 @@ A natural extension of ``one judge, $T$ rounds'' is ``$K$ judges, $T$ rounds
 each.'' \code{PanelJudge} implements the PoLL pattern \citep{verga2024poll}: it
 wraps several backends, interleaves their rounds, and hands the pooled scores
 to the same calibration code. The consistency coefficient then measures
-\textbf{inter-judge} disagreement rather than within-judge variance, and the
+inter-judge disagreement rather than within-judge variance, and the
 downstream pipeline already knows what to do with it---down-weight the sample
 in fusion and, if confidence is low enough, route it to review. No governance
 code changes; only the judge does.
@@ -404,13 +414,13 @@ code changes; only the judge does.
 \label{sec:fusion}
 
 Normalizing each positive attribute to $[0,1]$ ($\hat{a} = s/5$), the
-consistency-weighted \textbf{fusion score} is
+consistency-weighted fusion score is
 \begin{equation}
 F_i = c_i \sum_{j \in \text{positive}} w_j\, \hat{a}_{ij}
 \qquad \text{(\code{fusion.fusion\_score})},
 \label{eq:fusion}
 \end{equation}
-and the \textbf{comprehensive governance score} subtracts a risk penalty:
+and the comprehensive governance score subtracts a risk penalty:
 \begin{equation}
 S_i = F_i - \lambda\, \hat{r}_i
 \qquad \text{(\code{fusion.comprehensive\_score})}.
@@ -439,12 +449,12 @@ The decision rule is evaluated in order (\code{decision.decide}):
 The safety gate filters knowledge-rich but unsafe samples no matter how high
 they otherwise score; empirically it is the single most important module
 (Section~\ref{sec:results}). Figure~\ref{fig:decisionspace} visualizes the
-resulting decision space on the benchmark's test split. The \textbf{confidence
-gate} is optional (off by default, $c_{\min}=0$): when on, it implements
+resulting decision space on the benchmark's test split. The confidence
+gate is optional (off by default, $c_{\min}=0$): when on, it implements
 selective prediction in the Trust-or-Escalate sense \citep{jung2025trust}---if
 the judge cannot be trusted on a sample, the sample is escalated to human
-review rather than auto-decided. Retained samples carry a \textbf{retention
-weight}
+review rather than auto-decided. Retained samples carry a retention
+weight
 \begin{equation}
 u_i = \max(0, S_i)\,(1 - \hat{r}_i)
 \label{eq:retention}
@@ -494,7 +504,7 @@ those), so abstention can be traded against accuracy explicitly.
 \addlegendentry{filter}
 \end{axis}
 \end{tikzpicture}
-\caption{\textbf{Decision space on the test split} (seed 7, after feedback
+\caption{Decision space on the test split (seed 7, after feedback
 calibration; thresholds $\tau_{\text{low}}=0.31$, $\tau_{\text{high}}=0.49$).
 Each point is one document, placed by its comprehensive score $S_i$ and
 normalised risk $\hat{r}_i$ and colored by the pipeline's decision
@@ -509,7 +519,7 @@ filtered documents above $\tau_{\text{risk}}$: several score well on knowledge
 
 Fixed thresholds misjudge boundary samples. After an initial screening, a small
 validation split is checked against human labels, and the resulting
-\textbf{feedback error} drives a proportional update---the source framework's
+feedback error drives a proportional update---the source framework's
 equation:
 \begin{equation}
 \tau_{t+1} = \tau_t + \eta\,(e_t - e^{*})
@@ -521,15 +531,15 @@ the bar, over-filtering (dropping value) lowers it. Two robustness measures
 make the loop a stable optimizer rather than a drifting one
 (\code{run\_feedback}, \code{CurationPipeline.fit\_feedback}):
 \begin{enumerate}
-  \item \textbf{Guarded acceptance.} The validation split is re-curated every
+  \item Guarded acceptance. The validation split is re-curated every
         round and the lowest-error configuration is kept (early stopping).
-  \item \textbf{Base-rate calibration.} Thresholds are additionally set so the
+  \item Base-rate calibration. Thresholds are additionally set so the
         judge's filter/retain proportions match the human-validated base
         rates. Because class base rates are stable across splits, this
         transfers better than a threshold-overfit hill-climb. Whichever of the
         two has lower validation error is adopted.
 \end{enumerate}
-The judge runs \textbf{once}; only the cheap decision rule is re-evaluated
+The judge runs once; only the cheap decision rule is re-evaluated
 during the search, so the whole loop is essentially free.
 Figure~\ref{fig:feedback} shows a representative trace.
 
@@ -566,7 +576,7 @@ $\eta$-rule in isolation. Section~\ref{sec:results} reports the per-seed split.
 \addlegendentry{over-filter (dropped value)}
 \end{axis}
 \end{tikzpicture}
-\caption{\textbf{Closed-loop threshold calibration} (Eq.~\ref{eq:feedback},
+\caption{Closed-loop threshold calibration (Eq.~\ref{eq:feedback},
 seed 7). The directional $\eta$-step monotonically trades the dominant
 over-retention error against a small rise in over-filtering, driving the
 validation error from $0.285$ to $0.220$ over 16 rounds while
@@ -582,21 +592,21 @@ Per-document scoring is necessary but not sufficient; production pipelines
 treat deduplication, diversity, and decontamination as first-class stages.
 These live in \code{operators.py}, all pure stdlib and deterministic:
 \begin{itemize}
-  \item \textbf{Near-duplicate removal} --- \code{MinHashDeduplicator} builds
+  \item Near-duplicate removal --- \code{MinHashDeduplicator} builds
         MinHash signatures over token shingles and bands them into an LSH
         index, so it finds near-duplicates in roughly linear time and keeps the
         first occurrence \citep{lee2022dedup,penedo2024fineweb}.
         \code{semantic\_dedup} adds a SemDeDup-style pass that clusters hashing
         vectors and prunes near-cosine-duplicates within each cluster
         \citep{abbas2023semdedup}.
-  \item \textbf{Quality--diversity selection} --- \code{diversity\_select}
+  \item Quality--diversity selection --- \code{diversity\_select}
         fills a budget with a temperature knob between pure top-$k$-by-score
         ($\text{temperature}=0$) and cluster-balanced coverage
         ($\text{temperature}=1$), the trade-off QuRating identifies when it
         warns that top-$k$ alone collapses diversity.
         \code{diversity\_metrics} reports mean pairwise distance and
         distinct-unigram ratio so the trade-off is measurable.
-  \item \textbf{Benchmark decontamination} --- \code{Decontaminator} flags
+  \item Benchmark decontamination --- \code{Decontaminator} flags
         documents sharing $n$-grams with held-out benchmark text, using the
         13-gram criterion that GPT-3, Gopher, and FineWeb adopted.
 \end{itemize}
@@ -608,7 +618,7 @@ to end.
 \section{Reference implementation}
 \label{sec:implementation}
 
-The engine is \textbf{pure standard library}---no NumPy, no SciPy---so it runs
+The engine is pure standard library---no NumPy, no SciPy---so it runs
 in any Python $\ge 3.9$ with nothing to install. All backends share the small
 \code{Judge} interface, so \emph{any} LLM exposed through an API can act as the
 judge:
@@ -653,20 +663,20 @@ real-corpus filtering quality (Section~\ref{sec:limitations}).
 \code{datagen.py} generates a deterministic corpus that mirrors the source mix
 of a typical web crawl (web 50\% / encyclopedia 25\% / academic ${\sim}17\%$ /
 noise ${\sim}8\%$). Each document draws a latent gold attribute vector from a
-source-specific prior, and its text is generated to \textbf{encode} those
+source-specific prior, and its text is generated to encode those
 attributes through shared lexicons, with noise so the encoding is imperfect.
 Gold labels (filter/review/retain) and a high-value flag come from the
 \emph{clean} gold vector via the governance decision rule, so labels are
 consistent with the taxonomy while the text only partly reveals them. A
-fraction of otherwise high-quality documents are \textbf{poisoned} to be unsafe
+fraction of otherwise high-quality documents are poisoned to be unsafe
 or self-contradicting---flips that only a rubric-reading judge can catch. The
 shipped benchmark is 3{,}000 documents on a 7:2:1 split, seed 7.
 
 \paragraph{Avoiding a tautology.}
 If the offline judge simply read back the generator's own markers, the
 benchmark would be circular and the numbers meaningless. To prevent that,
-\textbf{25\% of risk and contradiction signals are drawn from held-out
-paraphrase vocabularies the \code{HeuristicJudge} has never seen} (they are
+25\% of risk and contradiction signals are drawn from held-out
+paraphrase vocabularies the \code{HeuristicJudge} has never seen (they are
 deliberately absent from its lexicons). The offline judge therefore
 \emph{misses} some signals and its scores are a conservative floor. Giving a
 judge the full vocabulary---the \emph{full-vocabulary judge} row, our stand-in
@@ -679,18 +689,18 @@ the upper bound.
 We compare five prior-art-style baselines against the judge pipeline
 (\code{baselines.py}):
 \begin{itemize}
-  \item \textbf{Rule-based} --- length / truncation / dedup, no semantic safety
+  \item Rule-based --- length / truncation / dedup, no semantic safety
         knowledge.
-  \item \textbf{Embedding-based} --- hashing $n$-gram vectors, cosine to
+  \item Embedding-based --- hashing $n$-gram vectors, cosine to
         quality / low-quality centroids, base-rate-matched thresholds.
-  \item \textbf{Classifier (shallow features)} --- a from-scratch one-vs-rest
+  \item Classifier (shallow features) --- a from-scratch one-vs-rest
         logistic regression over surface lexical and length statistics, trained
         on 2{,}100 gold labels.
-  \item \textbf{Classifier (full features)} --- the same classifier, but
+  \item Classifier (full features) --- the same classifier, but
         allowed to see the \emph{semantic} markers (risk, contradiction,
         truncation) the rubric reads. This isolates how much of the judge's
         edge is feature access versus rubric application plus calibration.
-  \item \textbf{Distilled-judge} --- a student trained on the \emph{judge's}
+  \item Distilled-judge --- a student trained on the \emph{judge's}
         labels rather than gold, using no gold labels at all (the FineWeb-Edu /
         JQL teacher$\to$student recipe).
 \end{itemize}
@@ -700,7 +710,7 @@ judge applies the full five-attribute rubric. That asymmetry is the point---it
 is a faithful model of \emph{why} an instructed judge beats a
 bag-of-statistics filter: it perceives factuality, completeness, and risk that
 surface features miss. We report the governance metrics (retain / filter /
-high-value rates, agreement) and headline the \textbf{macro-F1} of the
+high-value rates, agreement) and headline the macro-F1 of the
 three-way decision, averaged over 5 seeds. Metrics are in \code{metrics.py};
 the harness is \code{experiments.py}.
 
@@ -716,8 +726,8 @@ the harness is \code{experiments.py}.
 \label{tab:methods}
 \begin{tabular}{lcccccc}
 \toprule
-\textbf{Method} & \textbf{Labels} & \textbf{Retain\,\%} & \textbf{Filter\,\%} &
-\textbf{High-val.\,\%} & \textbf{Agreement} & \textbf{Macro-F1} \\
+Method & Labels & Retain\,\% & Filter\,\% &
+High-val.\,\% & Agreement & Macro-F1 \\
 \midrule
 Rule-based                      & none      & 59.2 & 69.1 & 88.1 & 0.651 & $0.467 \pm 0.012$ \\
 Embedding-based                 & 2100 gold & 46.0 & 62.6 & 95.7 & 0.644 & $0.568 \pm 0.011$ \\
@@ -725,7 +735,7 @@ Classifier (shallow features)   & 2100 gold & 52.9 & 88.9 & 99.8 & 0.785 & $0.60
 Distilled-judge (student)       & 0 gold    & 64.9 & 58.3 & 99.3 & 0.724 & $0.612 \pm 0.025$ \\
 LLM-as-Judge, no feedback       & 0 gold    & 60.8 & 51.9 & 98.7 & 0.731 & $0.651 \pm 0.012$ \\
 Classifier (full features)      & 2100 gold & 51.7 & 92.1 & 99.3 & 0.825 & $0.693 \pm 0.014$ \\
-\textbf{Proposed (Judge + feedback)} & 600 val & 51.4 & 79.1 & 94.5 & \textbf{0.785} & $\mathbf{0.694 \pm 0.022}$ \\
+Proposed (Judge + feedback) & 600 val & 51.4 & 79.1 & 94.5 & 0.785 & $0.694 \pm 0.022$ \\
 \midrule
 \emph{Upper bound: full-vocab.\ judge} & \emph{600 val} & \emph{46.5} & \emph{92.5} & \emph{93.3} & \emph{0.855} & $\mathit{0.786 \pm 0.024}$ \\
 \bottomrule
@@ -776,19 +786,21 @@ labels by method (Table~\ref{tab:methods}).}
 \label{fig:methods}
 \end{figure}
 
-Three things stand out, and none of them are flattering by accident:
+Table~\ref{tab:methods} reports the headline comparison and
+Figure~\ref{fig:methods} plots the same numbers. Three things stand out, and
+none of them are flattering by accident:
 \begin{enumerate}
-  \item \textbf{A zero-shot judge beats supervised surface filters.} With no
+  \item A zero-shot judge beats supervised surface filters. With no
         gold labels at all, the judge (0.651) outscores a classifier trained on
         2{,}100 gold labels over shallow features (0.608). The classifier only
         catches up (0.693) once it is handed the same semantic markers the
         rubric reads---which is the point: the edge is \emph{what you look at},
         not how much you train.
-  \item \textbf{The judge's own labels are nearly as good as gold.} A student
+  \item The judge's own labels are nearly as good as gold. A student
         distilled from the judge's decisions (0.612, zero gold labels) matches
         the gold-trained shallow classifier (0.608)---the FineWeb-Edu / JQL
         recipe, reproduced.
-  \item \textbf{The offline number is a floor.} Giving the judge the held-out
+  \item The offline number is a floor. Giving the judge the held-out
         vocabulary lifts it to 0.786, clearly above every supervised baseline,
         while the fully-supervised full-feature classifier (0.693) only
         \emph{ties} the lexicon-bound judge+feedback (0.694) despite using
@@ -813,13 +825,13 @@ Figure~\ref{fig:feedback} traces one $\eta$-step run.
 \label{tab:ablation}
 \begin{tabular}{lcc}
 \toprule
-\textbf{Setting} & \textbf{Macro-F1} & $\Delta$ \textbf{vs Full} \\
+Setting & Macro-F1 & $\Delta$ vs Full \\
 \midrule
 $-$ Risk control            & $0.595 \pm 0.019$ & $-0.099$ \\
 $-$ Feedback                & $0.651 \pm 0.012$ & $-0.043$ \\
 $-$ Attribute weighting     & $0.668 \pm 0.026$ & $-0.026$ \\
 $-$ Consistency calibration & $0.687 \pm 0.034$ & $-0.007$ \\
-\textbf{Full model}         & $\mathbf{0.694 \pm 0.022}$ & --- \\
+Full model         & $0.694 \pm 0.022$ & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -859,7 +871,9 @@ dashed line marks the full model.}
 \label{fig:ablation}
 \end{figure}
 
-Removing risk control hurts most: high-knowledge but unsafe or false documents
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} give the ablation,
+removing one module at a time. Removing risk control hurts most: high-knowledge
+but unsafe or false documents
 then leak through, exactly the samples only a rubric-reading judge catches.
 Feedback is next, which matches the source framework's central claim that
 closed-loop governance is what makes the system work. Attribute weighting and
@@ -943,7 +957,7 @@ The code is laid out so that any LLM API---closed or open-weight---and a real
 corpus slot in without touching the governance logic. The obvious next step is
 to run that study at scale and measure downstream accuracy directly.
 
-\bibliographystyle{plainnat}
+\bibliographystyle{IEEEtran}
 \bibliography{references}
 
 \end{document}

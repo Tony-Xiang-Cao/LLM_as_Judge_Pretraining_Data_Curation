@@ -1,6 +1,6 @@
 # LLM-as-Judge for Pretraining Data Curation: A Reference Implementation and CPU-Reproducible Benchmark
 
-**Xiang "Tony" Cao**
+Xiang Tony Cao
 Independent Researcher · caoxiang828@gmail.com
 
 ---
@@ -25,7 +25,7 @@ API — closed-source (e.g., Claude, GPT) or open-weight (e.g., Llama, Qwen) —
 drops into the same judge interface. Code, benchmark, and an upload-ready
 Hugging Face dataset are released under Apache-2.0.
 
-**Keywords:** LLM-as-Judge; pretraining data governance; data-centric AI; data
+Keywords: LLM-as-Judge; pretraining data governance; data-centric AI; data
 quality; reproducibility.
 
 ---
@@ -58,14 +58,14 @@ This paper is that implementation, with four design goals:
    and
 4. an upload-ready dataset, evaluation, and taxonomy.
 
-The contributions are: (i) a single-source-of-truth **five-attribute taxonomy**
+The contributions are: (i) a single-source-of-truth five-attribute taxonomy
 with anchored rubrics that generates the prompt, the JSON schema, and the docs;
-(ii) a **pure-standard-library governance engine** — calibration, fusion, risk
+(ii) a pure-standard-library governance engine — calibration, fusion, risk
 gate, retention weighting, feedback — with interchangeable offline and API judge
 backends, plus a panel-of-judges variant and confidence-gated abstention; (iii)
-**corpus-level operators** (MinHash + semantic dedup, quality–diversity selection,
+corpus-level operators (MinHash + semantic dedup, quality–diversity selection,
 n-gram decontamination) that the per-document literature usually treats as
-separate systems; and (iv) a **deterministic benchmark** with five baselines that
+separate systems; and (iv) a deterministic benchmark with five baselines that
 reproduces the field's qualitative ordering without GPUs, alongside framing that
 keeps mechanism characterization separate from real-world performance claims.
 
@@ -73,62 +73,62 @@ keeps mechanism characterization separate from real-world performance claims.
 
 ## 2. Related work
 
-**LLM-scored data selection.** *FineWeb-Edu* (Penedo et al., 2024) prompts
+LLM-scored data selection. *FineWeb-Edu* prompts
 Llama‑3‑70B‑Instruct for a 0–5 educational-value score on roughly 500k documents
-and distils it into a lightweight classifier, keeping documents that score ≥ 3.
-*QuRating* (Wettig et al., ICML 2024) elicits **pairwise** judgments over four
+and distils it into a lightweight classifier, keeping documents that score ≥ 3 [1].
+*QuRating* elicits pairwise judgments over four
 qualities — writing style, required expertise, facts and trivia, educational value
 — and trains a scalar rater, noting that naïve top-k selection collapses
-diversity. *Ask-LLM* (Sachdeva et al., 2024) scores each example's training value
-with an instruction-tuned model's zero-shot reasoning. *DCLM* (Li et al., 2024)
+diversity [2]. *Ask-LLM* scores each example's training value
+with an instruction-tuned model's zero-shot reasoning [3]. *DCLM*
 shows that a fastText classifier trained on instruction-formatted text is a
-strong, cheap filter at the 240T-token scale. *Nemotron-CC* (Su et al., 2024)
+strong, cheap filter at the 240T-token scale [4]. *Nemotron-CC*
 ensembles several quality classifiers and emits graded quality buckets rather than
-a single keep/drop cut. Our five attributes are a governance-oriented superset of
+a single keep/drop cut [5]. Our five attributes are a governance-oriented superset of
 these single- or few-axis schemes: we add an explicit *risk* penalty and emit a
-keep/**review**/filter decision instead of a top-k threshold.
+keep/review/filter decision instead of a top-k threshold.
 
-**Juries and the reliability of LLM judges.** Surveys of LLM-as-a-judge (Gu et
-al., 2024; Li et al., 2024) catalogue the systematic biases — position, verbosity,
-self-enhancement, run-to-run variance — that any judge-based pipeline inherits.
-Two responses inform this work. *PoLL* (Verga et al., 2024) replaces one large
-judge with a **panel of smaller, diverse** judges, which is more accurate, less
-intra-model-biased, and cheaper; we implement this as `PanelJudge`. *CALM* (Ye et
-al., 2024) and Yamauchi et al. (2025) study how to make pointwise judging reliable
+Juries and the reliability of LLM judges. Surveys of LLM-as-a-judge
+catalogue the systematic biases — position, verbosity,
+self-enhancement, run-to-run variance — that any judge-based pipeline inherits [6,7].
+Two responses inform this work. *PoLL* replaces one large
+judge with a panel of smaller, diverse judges, which is more accurate, less
+intra-model-biased, and cheaper; we implement this as `PanelJudge` [8]. *CALM*
+and a related study of anchored-rubric pointwise judging show how to make pointwise judging reliable
 — anchored rubrics plus sampling-and-averaging — which is exactly what our
-consistency calibration does. *Trust-or-Escalate* (ICLR 2025) gates on the judge's
+consistency calibration does [9,10]. *Trust-or-Escalate* gates on the judge's
 own confidence and escalates uncertain cases; we implement this as a
-`min_consistency` review gate (Section 5.2). *Prometheus 2* (Kim et al., 2024) is
-an open rubric-based evaluator that drops straight into our `Judge` interface.
+`min_consistency` review gate (Section 5.2) [11]. *Prometheus 2* is
+an open rubric-based evaluator that drops straight into our `Judge` interface [12].
 
-**Distilling judges into annotators.** Once a judge labels enough data, a small
+Distilling judges into annotators. Once a judge labels enough data, a small
 student can imitate it cheaply. FineWeb-Edu's classifier is the canonical example;
-*JQL* (Ali et al., EMNLP 2025) and *Ultra-FineWeb* (2025) generalize the recipe.
+*JQL* and *Ultra-FineWeb* generalize the recipe [13,14].
 We reproduce it directly as a `DistilledJudgeBaseline` trained on the judge's own
 decisions rather than gold labels.
 
-**Deduplication and diversity.** Near-duplicate removal is one of the highest-value
-cleaning steps known (Lee et al., 2022); *SemDeDup* (Abbas et al., 2023) prunes
-semantic near-duplicates by clustering embeddings; *D4* (Tirumala et al., 2023)
-combines dedup with diversity-aware selection. We provide CPU-feasible versions of
+Deduplication and diversity. Near-duplicate removal is one of the highest-value
+cleaning steps known [15]; *SemDeDup* prunes
+semantic near-duplicates by clustering embeddings [16]; *D4*
+combines dedup with diversity-aware selection [17]. We provide CPU-feasible versions of
 all three in `operators.py`: MinHash + LSH, a SemDeDup-style cluster prune, and a
 quality–diversity selector with a temperature knob.
 
-**Data processing systems.** *Data-Juicer* (Chen et al., 2024) and *DataTrove*
-(Hugging Face) offer composable operators for large-scale corpus processing.
+Data processing systems. *Data-Juicer* and *DataTrove*
+(Hugging Face) offer composable operators for large-scale corpus processing [18].
 `judgecurate` is narrower and more pedagogical: one governance loop, implemented
 end to end, that a practitioner can lift an operator out of.
 
-**Out of scope: gradient-based selection.** A separate and powerful line of work
-selects data by its measured effect on training — *MATES* (Yu et al., 2024),
-*DsDm* (Engstrom et al., 2024), *RegMix* (Liu et al., 2024), and *DoGE* (Fan et
-al., 2024) all use gradients, influence functions, or proxy-model training runs.
+Out of scope: gradient-based selection. A separate and powerful line of work
+selects data by its measured effect on training — *MATES*,
+*DsDm*, *RegMix*, and *DoGE*
+all use gradients, influence functions, or proxy-model training runs [19-22].
 These require backprop and many training runs, so they fall outside a CPU-only,
 no-training setting and we do not attempt them here. The one training-free member
-of that family — *perplexity-correlations* (Thrush et al., ICLR 2025), which picks
+of that family — *perplexity-correlations*, which picks
 domains by correlating loss with benchmark performance — is compatible in
-principle and noted as future work; *DataMan* (ICLR 2025) similarly derives
-quality criteria from a model's own perplexity signal.
+principle and noted as future work [23]; *DataMan* similarly derives
+quality criteria from a model's own perplexity signal [24].
 
 ---
 
@@ -141,7 +141,7 @@ D* = G(D, J, Θ)
 ```
 
 where `J` is the LLM-as-Judge, `Θ` the governance parameters, and `D*` the curated
-subset. For each sample we build a **comprehensive governance score** out of
+subset. For each sample we build a comprehensive governance score out of
 knowledge value, semantic integrity, and risk, and keep, review, or filter the
 sample by comparing that score against thresholds. The full loop — corpus input →
 segmentation → judge discrimination → structured output → fusion → decision →
@@ -149,7 +149,7 @@ retain/review/filter → feedback threshold update — is shown in Figure 1.
 
 ![Framework](figures/framework.svg)
 
-**Figure 1.** The LLM-as-Judge data-governance closed loop, implemented by
+Figure 1. The LLM-as-Judge data-governance closed loop, implemented by
 [`CurationPipeline`](../src/judgecurate/pipeline.py).
 
 `Θ` is a single dataclass, [`CurationConfig`](../src/judgecurate/schema.py):
@@ -174,7 +174,10 @@ score. Four attributes are *positive*; `risk` is a *penalty*. The anchored rubri
 lives in [`docs/taxonomy.md`](../docs/taxonomy.md), generated from
 [`taxonomy.py`](../src/judgecurate/taxonomy.py) — the single source from which the
 prompt and the JSON schema are also built. Because all three come from one place,
-the rubric the model reads can never drift from the schema it has to satisfy.
+the rubric the model reads can never drift from the schema it has to satisfy. The
+five attributes are summarized in Table 1.
+
+Table 1. The five-attribute knowledge taxonomy.
 
 | Attribute | Field | Captures |
 |---|---|---|
@@ -191,18 +194,19 @@ The judge is a function `J(x, P) → s`, where `P` is the rubric prompt and `s =
 constrained to emit JSON validating against
 [`judge_json_schema()`](../src/judgecurate/prompts.py); the 0–5 bounds are
 re-checked in code by [`JudgeScores`](../src/judgecurate/schema.py), because the
-Structured Outputs feature constrains shape but not numeric range.
+Structured Outputs feature constrains shape but not numeric range. Figure 2
+shows the discrimination mechanism end to end.
 
 ![Mechanism](figures/mechanism.svg)
 
-**Figure 2.** Discrimination mechanism: text + rubric prompt + JSON schema →
+Figure 2. Discrimination mechanism: text + rubric prompt + JSON schema →
 judge (T rounds) → structured scores + consistency.
 
 ### 4.3 Consistency calibration and inter-rater reliability
 
 One judge call is noisy — that is the whole point of the bias literature in
 Section 2. We run `T` rounds and aggregate: the calibrated score is the
-per-attribute mean, and a **consistency coefficient** `c_i ∈ [0,1]` summarizes how
+per-attribute mean, and a consistency coefficient `c_i ∈ [0,1]` summarizes how
 much the rounds agreed:
 
 ```
@@ -213,8 +217,8 @@ c_i = 1 − mean_j ( std_t( s_ij^(t) ) / scale_max )
 [`calibrate()`](../src/judgecurate/calibration.py) computes it, and `c_i` later
 multiplies the fusion score so that unstable judgments count for less.
 
-For a corpus-level view of reliability we also report **Krippendorff's α** with an
-ordinal metric ([`metrics.py`](../src/judgecurate/metrics.py)). Cohen's κ handles
+For a corpus-level view of reliability we also report Krippendorff's α with an
+ordinal metric ([`metrics.py`](../src/judgecurate/metrics.py)) [25]. Cohen's κ handles
 only two raters and treats the 0–5 levels as unordered categories; α is the
 field-standard statistic for ordinal, multi-rater data and is the right summary
 once a panel (Section 4.4) produces several ratings per document.
@@ -222,10 +226,10 @@ once a panel (Section 4.4) produces several ratings per document.
 ### 4.4 Panel judging
 
 A natural extension of "one judge, `T` rounds" is "`K` judges, `T` rounds each."
-[`PanelJudge`](../src/judgecurate/judges/panel.py) implements the PoLL pattern
-(Verga et al., 2024): it wraps several backends, interleaves their rounds, and
-hands the pooled scores to the same calibration code. The consistency coefficient
-then measures **inter-judge** disagreement rather than within-judge variance, and
+[`PanelJudge`](../src/judgecurate/judges/panel.py) implements the PoLL pattern:
+it wraps several backends, interleaves their rounds, and
+hands the pooled scores to the same calibration code [8]. The consistency coefficient
+then measures inter-judge disagreement rather than within-judge variance, and
 the downstream pipeline already knows what to do with it — down-weight the sample
 in fusion and, if confidence is low enough, route it to review. No governance code
 changes; only the judge does.
@@ -237,13 +241,13 @@ changes; only the judge does.
 ### 5.1 Multi-dimensional fusion with a risk penalty
 
 Normalizing each positive attribute to `[0,1]` (`â = s/5`), the
-consistency-weighted **fusion score** is
+consistency-weighted fusion score is
 
 ```
 F_i = c_i · Σ_{j∈positive} w_j · â_ij            (fusion.fusion_score)
 ```
 
-and the **comprehensive governance score** subtracts a risk penalty:
+and the comprehensive governance score subtracts a risk penalty:
 
 ```
 S_i = F_i − λ · r̂_i                              (fusion.comprehensive_score)
@@ -268,10 +272,10 @@ else:                             cat_i = REVIEW     # boundary case
 
 The safety gate filters knowledge-rich but unsafe samples no matter how high they
 otherwise score; empirically it is the single most important module (Section 7).
-The **confidence gate** is optional (off by default, `min_consistency = 0`): when
+The confidence gate is optional (off by default, `min_consistency = 0`): when
 on, it implements selective prediction in the Trust-or-Escalate sense — if the
 judge cannot be trusted on a sample, the sample is escalated to human review
-rather than auto-decided. Retained samples carry a **retention weight** `u_i =
+rather than auto-decided. Retained samples carry a retention weight `u_i =
 max(0, S_i) · (1 − r̂_i)` for prioritizing or down-weighting in the curated corpus.
 
 Treating REVIEW as an abstention also gives a selective-prediction view of any
@@ -282,8 +286,8 @@ those), so abstention can be traded against accuracy explicitly.
 ### 5.3 Feedback-driven closed-loop optimization
 
 Fixed thresholds misjudge boundary samples. After an initial screening, a small
-validation split is checked against human labels, and the resulting **feedback
-error** drives a proportional update — the source framework's equation:
+validation split is checked against human labels, and the resulting feedback
+error drives a proportional update — the source framework's equation:
 
 ```
 τ_{t+1} = τ_t + η · (e_t − e*)                   (feedback.step_config)
@@ -295,15 +299,15 @@ loop a stable optimizer rather than a drifting one
 ([`run_feedback`](../src/judgecurate/feedback.py),
 [`CurationPipeline.fit_feedback`](../src/judgecurate/pipeline.py)):
 
-1. **Guarded acceptance.** The validation split is re-curated every round and the
+1. Guarded acceptance. The validation split is re-curated every round and the
    lowest-error configuration is kept (early stopping).
-2. **Base-rate calibration.** Thresholds are additionally set so the judge's
+2. Base-rate calibration. Thresholds are additionally set so the judge's
    filter/retain proportions match the human-validated base rates. Because class
    base rates are stable across splits, this transfers better than a
    threshold-overfit hill-climb. Whichever of the two has lower validation error
    is adopted.
 
-The judge runs **once**; only the cheap decision rule is re-evaluated during the
+The judge runs once; only the cheap decision rule is re-evaluated during the
 search, so the whole loop is essentially free.
 
 We are deliberately precise about where the gain comes from
@@ -321,19 +325,18 @@ deduplication, diversity, and decontamination as first-class stages. These live 
 [`operators.py`](../src/judgecurate/operators.py), all pure stdlib and
 deterministic:
 
-- **Near-duplicate removal** — `MinHashDeduplicator` builds MinHash signatures
+- Near-duplicate removal — `MinHashDeduplicator` builds MinHash signatures
   over token shingles and bands them into an LSH index, so it finds near-duplicates
-  in roughly linear time and keeps the first occurrence (Lee et al., 2022; Penedo
-  et al., 2024). `semantic_dedup` adds a SemDeDup-style pass that clusters hashing
-  vectors and prunes near-cosine-duplicates within each cluster (Abbas et al.,
-  2023).
-- **Quality–diversity selection** — `diversity_select` fills a budget with a
+  in roughly linear time and keeps the first occurrence [1,15]. `semantic_dedup`
+  adds a SemDeDup-style pass that clusters hashing
+  vectors and prunes near-cosine-duplicates within each cluster [16].
+- Quality–diversity selection — `diversity_select` fills a budget with a
   temperature knob between pure top-k-by-score (`temperature = 0`) and
   cluster-balanced coverage (`temperature = 1`), the trade-off QuRating identifies
   when it warns that top-k alone collapses diversity. `diversity_metrics` reports
   mean pairwise distance and distinct-unigram ratio so the trade-off is
   measurable.
-- **Benchmark decontamination** — `Decontaminator` flags documents sharing n-grams
+- Benchmark decontamination — `Decontaminator` flags documents sharing n-grams
   with held-out benchmark text, using the 13-gram criterion that GPT-3, Gopher, and
   FineWeb adopted.
 
@@ -344,7 +347,7 @@ A realistic flow is dedup → decontaminate → judge → diversity-select, whic
 
 ## 6. Reference implementation
 
-The engine is **pure standard library** — no NumPy, no SciPy — so it runs in any
+The engine is pure standard library — no NumPy, no SciPy — so it runs in any
 Python ≥ 3.9 with nothing to install. All backends share the small `Judge`
 interface, so *any* LLM exposed through an API can act as the judge:
 
@@ -374,7 +377,7 @@ code does not change.
 
 ## 7. Reproducible experiments
 
-> **What these numbers are.** We cannot redistribute a 12k-document web corpus or
+> What these numbers are. We cannot redistribute a 12k-document web corpus or
 > run a 70B judge inside a CPU sandbox, and we will not invent numbers. Instead we
 > characterize the *mechanism* on a controlled, deterministic benchmark. The
 > orderings below are evidence that the engine behaves as designed; they are not
@@ -385,19 +388,19 @@ code does not change.
 [`datagen.py`](../src/judgecurate/datagen.py) generates a deterministic corpus that
 mirrors the source mix of a typical web crawl (web 50% / encyclopedia 25% /
 academic ~17% / noise ~8%). Each document draws a latent gold attribute vector from
-a source-specific prior, and its text is generated to **encode** those attributes
+a source-specific prior, and its text is generated to encode those attributes
 through shared lexicons, with noise so the encoding is imperfect. Gold labels
 (filter/review/retain) and a high-value flag come from the *clean* gold vector via
 the governance decision rule, so labels are consistent with the taxonomy while the
 text only partly reveals them. A fraction of otherwise high-quality documents are
-**poisoned** to be unsafe or self-contradicting — flips that only a rubric-reading
+poisoned to be unsafe or self-contradicting — flips that only a rubric-reading
 judge can catch. The shipped benchmark is 3000 documents on a 7:2:1 split, seed 7
 ([`data/mini_corpus.jsonl`](../data/mini_corpus.jsonl)).
 
-**Avoiding a tautology.** If the offline judge simply read back the generator's own
+Avoiding a tautology. If the offline judge simply read back the generator's own
 markers, the benchmark would be circular and the numbers meaningless. To prevent
-that, **25% of risk and contradiction signals are drawn from held-out paraphrase
-vocabularies the `HeuristicJudge` has never seen** (they are deliberately absent
+that, 25% of risk and contradiction signals are drawn from held-out paraphrase
+vocabularies the `HeuristicJudge` has never seen (they are deliberately absent
 from its lexicons). The offline judge therefore *misses* some signals and its
 scores are a conservative floor. Giving a judge the full vocabulary — the
 `full-vocabulary judge` row, our stand-in for a real LLM that understands
@@ -408,17 +411,17 @@ paraphrases rather than matching a list — is the upper bound.
 We compare five prior-art-style baselines against the judge pipeline
 ([`baselines.py`](../src/judgecurate/baselines.py)):
 
-- **Rule-based** — length / truncation / dedup, no semantic safety knowledge.
-- **Embedding-based** — hashing n-gram vectors, cosine to quality / low-quality
+- Rule-based — length / truncation / dedup, no semantic safety knowledge.
+- Embedding-based — hashing n-gram vectors, cosine to quality / low-quality
   centroids, base-rate-matched thresholds.
-- **Classifier (shallow features)** — a from-scratch one-vs-rest logistic
+- Classifier (shallow features) — a from-scratch one-vs-rest logistic
   regression over surface lexical and length statistics, trained on 2100 gold
   labels.
-- **Classifier (full features)** — the same classifier, but allowed to see the
+- Classifier (full features) — the same classifier, but allowed to see the
   *semantic* markers (risk, contradiction, truncation) the rubric reads. This
   isolates how much of the judge's edge is feature access versus rubric application
   plus calibration.
-- **Distilled-judge** — a student trained on the *judge's* labels rather than gold,
+- Distilled-judge — a student trained on the *judge's* labels rather than gold,
   using no gold labels at all (the FineWeb-Edu / JQL teacher→student recipe).
 
 The shallow classifier and the embedding model see only surface statistics; the
@@ -426,13 +429,15 @@ judge applies the full five-attribute rubric. That asymmetry is the point — it
 faithful model of *why* an instructed judge beats a bag-of-statistics filter: it
 perceives factuality, completeness, and risk that surface features miss. We report
 the governance metrics (retain / filter / high-value rates, agreement) and headline
-the **macro-F1** of the three-way decision, averaged over 5 seeds (the source
+the macro-F1 of the three-way decision, averaged over 5 seeds (the source
 framework averages 3). Metrics are in [`metrics.py`](../src/judgecurate/metrics.py);
 the harness is [`experiments.py`](../src/judgecurate/experiments.py).
 
 ### 7.3 Results
 
-**Table 1.** Method comparison (mean over 5 seeds, N = 3000). "Labels" is the
+Table 2 reports the headline comparison and Figure 3 plots the same numbers.
+
+Table 2. Method comparison (mean over 5 seeds, N = 3000). "Labels" is the
 human-labelled supervision each method consumes.
 
 | Method | Labels | Retain % | Filter % | High-value % | Agreement | Macro-F1 |
@@ -443,29 +448,29 @@ human-labelled supervision each method consumes.
 | Distilled-judge (student of the judge) | 0 gold | 64.9 | 58.3 | 99.3 | 0.724 | 0.612 |
 | LLM-as-Judge, no feedback | 0 gold | 60.8 | 51.9 | 98.7 | 0.731 | 0.651 |
 | Classifier (full features) | 2100 gold | 51.7 | 92.1 | 99.3 | 0.825 | 0.693 |
-| **Proposed (Judge + feedback)** | 600 val | 51.4 | 79.1 | 94.5 | **0.785** | **0.694** |
+| Proposed (Judge + feedback) | 600 val | 51.4 | 79.1 | 94.5 | 0.785 | 0.694 |
 | *Upper bound: full-vocabulary judge* | *600 val* | *46.5* | *92.5* | *93.3* | *0.855* | *0.786* |
 
 ![Method comparison](figures/method_comparison.svg)
 
-**Figure 3.** Macro-F1 and agreement by method.
+Figure 3. Macro-F1 and agreement by method.
 
 Three things stand out, and none of them are flattering by accident:
 
-1. **A zero-shot judge beats supervised surface filters.** With no gold labels at
+1. A zero-shot judge beats supervised surface filters. With no gold labels at
    all, the judge (0.651) outscores a classifier trained on 2100 gold labels over
    shallow features (0.608). The classifier only catches up (0.693) once it is
    handed the same semantic markers the rubric reads — which is the point: the edge
    is *what you look at*, not how much you train.
-2. **The judge's own labels are nearly as good as gold.** A student distilled from
+2. The judge's own labels are nearly as good as gold. A student distilled from
    the judge's decisions (0.612, zero gold labels) matches the gold-trained shallow
    classifier (0.608) — the FineWeb-Edu / JQL recipe, reproduced.
-3. **The offline number is a floor.** Giving the judge the held-out vocabulary
+3. The offline number is a floor. Giving the judge the held-out vocabulary
    lifts it to 0.786, clearly above every supervised baseline, while the
    fully-supervised full-feature classifier (0.693) only *ties* the lexicon-bound
    judge+feedback (0.694) despite using 3.5× more labelled data.
 
-**Feedback attribution.** The adopted threshold calibration came from base-rate
+Feedback attribution. The adopted threshold calibration came from base-rate
 matching on 3 of 5 seeds and from the iterative η-step on the other 2 (recorded in
 `results/method_comparison.json` as `[iterative, base_rate, iterative, base_rate,
 base_rate]`). Base-rate matching uses the validation split's human-labelled class
@@ -474,7 +479,9 @@ from feedback (0.651 → 0.694) and the jump in filtering rate (51.9% → 79.1%)
 be read as the value of a little human-labelled validation data, not as the η-rule
 alone.
 
-**Table 2.** Ablation — remove one module at a time (mean macro-F1 over 5 seeds).
+Table 3 and Figure 4 give the ablation, removing one module at a time.
+
+Table 3. Ablation — remove one module at a time (mean macro-F1 over 5 seeds).
 
 | Setting | Macro-F1 | Δ vs Full |
 |---|---|---|
@@ -482,11 +489,11 @@ alone.
 | − Feedback | 0.651 | −0.043 |
 | − Attribute weighting | 0.668 | −0.026 |
 | − Consistency calibration | 0.687 | −0.007 |
-| **Full model** | **0.694** | — |
+| Full model | 0.694 | — |
 
 ![Ablation](figures/ablation.svg)
 
-**Figure 4.** Macro-F1 by module removed.
+Figure 4. Macro-F1 by module removed.
 
 Removing risk control hurts most: high-knowledge but unsafe or false documents then
 leak through, exactly the samples only a rubric-reading judge catches. Feedback is
@@ -498,8 +505,8 @@ calibration help, but modestly, on this benchmark.
 
 ```bash
 python scripts/generate_dataset.py
-python scripts/run_experiments.py     # Table 1
-python scripts/run_ablation.py        # Table 2 / Figure 4
+python scripts/run_experiments.py     # Table 2
+python scripts/run_ablation.py        # Table 3 / Figure 4
 python scripts/make_figures.py
 python scripts/make_paper_figdata.py  # data for the LaTeX paper's extra figures
 pytest                                # 63 tests, ~8s
@@ -574,29 +581,28 @@ accuracy directly.
 
 ## References
 
-1. Penedo, G. et al. *The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale.* arXiv:2406.17557, 2024.
-2. Wettig, A. et al. *QuRating: Selecting High-Quality Data for Training Language Models.* ICML, 2024. (arXiv:2402.09739)
-3. Sachdeva, N. et al. *How to Train Data-Efficient LLMs (Ask-LLM).* arXiv:2402.09668, 2024.
-4. Li, J. et al. *DataComp-LM: In Search of the Next Generation of Training Sets for Language Models.* NeurIPS, 2024. (arXiv:2406.11794)
-5. Su, D. et al. *Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset.* arXiv:2412.02595, 2024.
-6. Verga, P. et al. *Replacing Judges with Juries: Evaluating LLM Generations with a Panel of Diverse Models (PoLL).* arXiv:2404.18796, 2024.
-7. Kim, S. et al. *Prometheus 2: An Open Source Language Model Specialized in Evaluating Other Language Models.* arXiv:2405.01535, 2024.
-8. Ye, J. et al. *Justice or Prejudice? Quantifying Biases in LLM-as-a-Judge (CALM).* arXiv:2410.02736, 2024.
-9. Yamauchi, R. et al. *Reliable Pointwise LLM-as-a-Judge via Anchored Rubrics and Sampling.* 2025.
-10. *Trust or Escalate: LLM Judges with Provable Guarantees for Human Agreement.* ICLR, 2025.
-11. Lee, K. et al. *Deduplicating Training Data Makes Language Models Better.* ACL, 2022. (arXiv:2107.06499)
-12. Abbas, A. et al. *SemDeDup: Data-Efficient Learning at Web-Scale through Semantic Deduplication.* arXiv:2303.09540, 2023.
-13. Tirumala, K. et al. *D4: Improving LLM Pretraining via Document De-Duplication and Diversification.* NeurIPS, 2023. (arXiv:2308.12284)
-14. Ali, M. et al. *JQL: Judging Quality across Languages for Multilingual Pretraining Data.* EMNLP, 2025.
-15. *Ultra-FineWeb: Efficient Data Filtering and Verification for High-Quality LLM Training Data.* 2025. (arXiv:2505.05427)
-16. Thrush, T. et al. *Improving Pretraining Data Using Perplexity Correlations.* ICLR, 2025. (arXiv:2409.05816)
-17. *DataMan: Data Manager for Pre-training Large Language Models.* ICLR, 2025. (arXiv:2502.19363)
-18. Yu, Z. et al. *MATES: Model-Aware Data Selection for Efficient Pretraining with Data Influence Models.* NeurIPS, 2024. (arXiv:2406.06046)
-19. Engstrom, L. et al. *DsDm: Model-Aware Dataset Selection with Datamodels.* ICML, 2024. (arXiv:2401.12926)
-20. Liu, Q. et al. *RegMix: Data Mixture as Regression for Language Model Pre-training.* arXiv:2407.01492, 2024.
-21. Fan, S. et al. *DoGE: Domain Reweighting with Generalization Estimation.* ICML, 2024. (arXiv:2310.15393)
-22. Chen, D. et al. *Data-Juicer: A One-Stop Data Processing System for Large Language Models.* SIGMOD, 2024. (arXiv:2309.02033)
-23. Gu, J. et al. *A Survey on LLM-as-a-Judge.* arXiv:2411.15594, 2024.
-24. Li, H. et al. *LLMs-as-Judges: A Comprehensive Survey on LLM-based Evaluation Methods.* arXiv:2412.05579, 2024.
-25. Krippendorff, K. *Content Analysis: An Introduction to Its Methodology.* SAGE, 2018.
-26. Zha, D. et al. *Data-centric Artificial Intelligence: A Survey.* ACM Computing Surveys, 2025.
+[1] G. Penedo et al. *The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale.* arXiv:2406.17557, 2024.
+[2] A. Wettig et al. *QuRating: Selecting High-Quality Data for Training Language Models.* ICML, 2024. (arXiv:2402.09739)
+[3] N. Sachdeva et al. *How to Train Data-Efficient LLMs.* arXiv:2402.09668, 2024.
+[4] J. Li et al. *DataComp-LM: In Search of the Next Generation of Training Sets for Language Models.* NeurIPS, 2024. (arXiv:2406.11794)
+[5] D. Su et al. *Nemotron-CC: Transforming Common Crawl into a Refined Long-Horizon Pretraining Dataset.* arXiv:2412.02595, 2024.
+[6] J. Gu et al. *A Survey on LLM-as-a-Judge.* arXiv:2411.15594, 2024.
+[7] H. Li et al. *LLMs-as-Judges: A Comprehensive Survey on LLM-based Evaluation Methods.* arXiv:2412.05579, 2024.
+[8] P. Verga et al. *Replacing Judges with Juries: Evaluating LLM Generations with a Panel of Diverse Models.* arXiv:2404.18796, 2024.
+[9] J. Ye et al. *Justice or Prejudice? Quantifying Biases in LLM-as-a-Judge.* arXiv:2410.02736, 2024.
+[10] Y. Yamauchi, T. Yano, and M. Oyamada. *An Empirical Study of LLM-as-a-Judge: How Design Choices Impact Evaluation Reliability.* arXiv:2506.13639, 2025.
+[11] J. Jung, F. Brahman, and Y. Choi. *Trust or Escalate: LLM Judges with Provable Guarantees for Human Agreement.* ICLR, 2025. (arXiv:2407.18370)
+[12] S. Kim et al. *Prometheus 2: An Open Source Language Model Specialized in Evaluating Other Language Models.* arXiv:2405.01535, 2024.
+[13] M. Ali et al. *Judging Quality Across Languages: A Multilingual Approach to Pretraining Data Filtering with Language Models.* EMNLP, 2025. (arXiv:2505.22232)
+[14] Y. Wang et al. *Ultra-FineWeb: Efficient Data Filtering and Verification for High-Quality LLM Training Data.* arXiv:2505.05427, 2025.
+[15] K. Lee et al. *Deduplicating Training Data Makes Language Models Better.* ACL, 2022. (arXiv:2107.06499)
+[16] A. Abbas et al. *SemDeDup: Data-Efficient Learning at Web-Scale through Semantic Deduplication.* arXiv:2303.09540, 2023.
+[17] K. Tirumala et al. *D4: Improving LLM Pretraining via Document De-Duplication and Diversification.* NeurIPS, 2023. (arXiv:2308.12284)
+[18] D. Chen et al. *Data-Juicer: A One-Stop Data Processing System for Large Language Models.* SIGMOD, 2024. (arXiv:2309.02033)
+[19] Z. Yu, S. Das, and C. Xiong. *MATES: Model-Aware Data Selection for Efficient Pretraining with Data Influence Models.* NeurIPS, 2024. (arXiv:2406.06046)
+[20] L. Engstrom, A. Feldmann, and A. Madry. *DsDm: Model-Aware Dataset Selection with Datamodels.* ICML, 2024. (arXiv:2401.12926)
+[21] Q. Liu et al. *RegMix: Data Mixture as Regression for Language Model Pre-training.* arXiv:2407.01492, 2024.
+[22] S. Fan, M. Pagliardini, and M. Jaggi. *DoGE: Domain Reweighting with Generalization Estimation.* ICML, 2024. (arXiv:2310.15393)
+[23] T. Thrush, C. Potts, and T. Hashimoto. *Improving Pretraining Data Using Perplexity Correlations.* ICLR, 2025. (arXiv:2409.05816)
+[24] R. Peng et al. *DataMan: Data Manager for Pre-training Large Language Models.* ICLR, 2025. (arXiv:2502.19363)
+[25] K. Krippendorff. *Content Analysis: An Introduction to Its Methodology.* 4th ed., SAGE Publications, 2018.
